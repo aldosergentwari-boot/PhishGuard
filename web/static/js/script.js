@@ -2140,6 +2140,7 @@ async function loadAccountNotifications() {
     try {
         const data = await apiRequest('/api/account/notifications');
         const items = Array.isArray(data.notifications) ? data.notifications : [];
+        if (sessionStorage.getItem('phishguardAccountCreated') === '1') items.unshift({id:'account-created-local',title:'Account created successfully',message:'Your account is ready to use.',category:'account',created_at:new Date().toISOString(),read_at:new Date().toISOString()});
         const unreadCount = Math.max(0, Number(data.unread_count) || 0);
         updateNotificationBadge(unreadCount);
         renderNotifications(items, unreadCount);
@@ -2220,6 +2221,7 @@ async function submitAccountForm(event, mode) {
             body: JSON.stringify({ email, password })
         });
         feedback.textContent = '';
+        if (mode === 'register') sessionStorage.setItem('phishguardAccountCreated', '1');
         form.reset();
         await loadAccount();
         await loadOverview();
