@@ -1257,7 +1257,8 @@ async function handleScanSubmit(event) {
         state.historyPage = 0;
         void Promise.allSettled([
             loadOverview(),
-            loadHistory()
+            loadHistory(),
+            ...(state.authenticated ? [loadAccount()] : [])
         ]);
 
     } catch (error) {
