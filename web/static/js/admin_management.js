@@ -20,6 +20,28 @@
     return d;
   }
   function feedback(id,msg){ const el=$(id); if(el)el.textContent=msg; }
+  let refreshingUsage = false;
+  async function refreshUsage() {
+    if (refreshingUsage || document.hidden) return;
+    refreshingUsage = true;
+    try {
+      const rows = [...document.querySelectorAll("#advUsers tr[data-user-row]")];
+      if (!rows.length) return;
+      const q = new URLSearchParams({limit:pageSize,offset:userOffset,q:$("advUserQ").value,status:$("advUserStatus").value,plan:$("advUserPlan").value});
+      const d = await api("/api/admin/management/users?"+q);
+      for (const u of d.users || []) {
+        const row = rows.find(el => el.dataset.userRow === String(u.id));
+        if (!row || !u.scan_usage) continue;
+        const used = Number(u.scan_usage.scans_used || 0), total = Number(u.scan_usage.scans_limit || 0);
+        const cell = row.cells[5];
+        if (!cell) continue;
+        const strong = cell.querySelector("strong"), note = cell.querySelector(".scan-usage-note");
+        if (strong) strong.textContent = used+" / "+total+" scans";
+        if (note) note.textContent = Math.max(0,total-used)+" remaining this month";
+      }
+    } catch (_) {} finally { refreshingUsage = false; }
+  }
+  setInterval(refreshUsage, 5000);
   async function users() {
     const q = new URLSearchParams({limit:pageSize,offset:userOffset,q:$("advUserQ").value,status:$("advUserStatus").value,plan:$("advUserPlan").value});
     const d = await api("/api/admin/management/users?"+q);
