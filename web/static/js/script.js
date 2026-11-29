@@ -1785,7 +1785,7 @@ function loadModePreference() {
         const saved = window.localStorage.getItem(MODE_STORAGE_KEY);
 
         // Offline is the default; only an explicit "online" enables lookups.
-        state.onlineMode = saved === 'online';
+        state.onlineMode = saved !== 'offline';
     } catch {
         state.onlineMode = false;
     }
@@ -1862,6 +1862,7 @@ function renderModeUI() {
 }
 
 async function refreshInternetStatus() {
+    // Respect an explicit Offline preference; otherwise detect connectivity on startup.
     // Do not even call the local status endpoint while Offline mode is active.
     if (!state.onlineMode) {
         state.internet = false;
