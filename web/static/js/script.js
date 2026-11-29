@@ -2053,6 +2053,7 @@ async function loadAccount() {
         renderUserProfile(auth.user);
         const verificationNotice = $('emailVerificationNotice');
         if (verificationNotice) verificationNotice.hidden = Boolean(auth.user.email_verified);
+        window.phishguardEmailUnverified = !auth.user.email_verified;
         $('accountPlanName').textContent = plan.name || 'Free';
         $('accountPlanStatus').textContent = String(plan.status || 'active').toUpperCase();
         $('accountUsageText').textContent = Number(usage.scans_used || 0) + ' / ' + Number(usage.scans_limit || 50);
@@ -2130,7 +2131,7 @@ function renderNotifications(items, unreadCount) {
             '<div class="account-notification-meta"><strong>' + escapeHtml(item.title) +
             '</strong><span>' + escapeHtml(String(item.category || 'account').toUpperCase()) +
             '</span></div><p>' + escapeHtml(item.message) + '</p><div class="account-notification-footer"><time>' +
-            escapeHtml(when) + '</time>' + (unread
+            escapeHtml(when) + '</time>' + (item.id === 'account-unverified-local' ? '<button class="text-button" type="button" onclick="document.getElementById(\'resendVerification\')?.click()">Send verification link</button>' : '') + (unread
                 ? '<button class="text-button" type="button" data-notification-read="' + escapeHtml(item.id) + '">Mark as read</button>'
                 : '<span class="notification-read-label">Read</span>') + '</div></article>';
     }).join('');
@@ -2142,6 +2143,9 @@ async function loadAccountNotifications() {
         const items = Array.isArray(data.notifications) ? data.notifications : [];
         if (sessionStorage.getItem('phishguardAccountCreated') === '1') items.unshift({id:'account-created-local',title:'Account created successfully',message:'Your account is ready to use.',category:'account',created_at:new Date().toISOString(),read_at:new Date().toISOString()});
         const unreadCount = Math.max(0, Number(data.unread_count) || 0);
+        if (window.phishguardEmailUnverified) {
+            items.unshift({id:'account-unverified-local',title:'Account not verified',message:'Send a verification link to confirm your email address.',category:'account',read_at:new Date().toISOString()});
+        }
         updateNotificationBadge(unreadCount);
         renderNotifications(items, unreadCount);
     } catch (error) {
