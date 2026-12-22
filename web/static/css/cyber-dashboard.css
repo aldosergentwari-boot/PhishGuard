@@ -39,3 +39,27 @@ tbody tr:hover{background:rgba(73,177,128,.055)!important}
 @media(max-width:900px){.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.overview-grid{grid-template-columns:1fr}}
 @media(max-width:560px){.stats-grid{grid-template-columns:1fr 1fr}.welcome-banner{padding:22px}.shield-art{width:110px;height:110px;margin-right:0}.shield-core{width:65px;height:74px}.content-area{padding-left:16px;padding-right:16px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+/* Data-driven command-center visualizations */
+.cyber-insights-grid{display:grid;grid-template-columns:minmax(260px,.85fr) minmax(0,1.6fr);gap:16px;margin-top:16px}
+.cyber-gauge-panel,.cyber-trend-panel,.cyber-admin-trend{min-width:0}
+.cyber-live-label{font-size:9px;letter-spacing:1.2px;color:#72cda2;border:1px solid rgba(104,215,168,.25);padding:6px 9px;border-radius:4px;white-space:nowrap}
+.cyber-gauge-wrap{display:grid;place-items:center;padding:12px 0 4px}
+.cyber-gauge{width:178px;height:178px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(from 225deg,#ef6666 0deg,#f0ad45 130deg,#68d7a8 270deg,transparent 270deg 360deg);position:relative;filter:drop-shadow(0 0 14px rgba(75,199,144,.18))}
+.cyber-gauge:before{content:"";position:absolute;inset:11px;border-radius:50%;background:#101729;box-shadow:inset 0 0 22px rgba(0,0,0,.4)}
+.cyber-gauge:after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 225deg,transparent 0deg,transparent var(--risk-angle),rgba(7,11,22,.9) var(--risk-angle),rgba(7,11,22,.9) 270deg,transparent 270deg);mask:radial-gradient(circle,transparent 57%,#000 60%);opacity:.85}
+.cyber-gauge-inner{z-index:1;display:flex;flex-direction:column;align-items:center;gap:2px}
+.cyber-gauge-inner strong{font-size:39px;line-height:1;color:#f0ad45}
+.cyber-gauge-inner span{font-size:10px;letter-spacing:2px;color:#6b9885}
+.cyber-gauge-caption{display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid rgba(91,207,161,.12);padding-top:13px;color:#80d7ae;font-size:10px;letter-spacing:.8px}
+.cyber-gauge-caption small{color:#668b7c;font-size:9px;text-align:right}
+.cyber-trend-chart{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;align-items:end;min-height:180px;padding:12px 5px 0}
+.cyber-trend-column{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;min-width:0;height:160px}
+.cyber-trend-value{font-size:10px;color:#a1e5c1;font-variant-numeric:tabular-nums}
+.cyber-trend-track{height:112px;width:min(100%,36px);display:flex;align-items:flex-end;background:rgba(104,215,168,.06);border:1px solid rgba(104,215,168,.1);border-radius:5px;overflow:hidden}
+.cyber-trend-track span{display:block;width:100%;min-height:2px;background:linear-gradient(180deg,#76e3b2,#25835f);border-radius:4px 4px 0 0;box-shadow:0 0 12px rgba(83,218,157,.22)}
+.cyber-trend-column small{font-size:9px;color:#719889}
+.cyber-empty{grid-column:1/-1;align-self:center;text-align:center;color:#739488;font-size:11px;padding:28px 8px}
+.cyber-admin-trend{margin:18px 0 22px;padding:18px;border-radius:14px}
+.cyber-admin-trend .section-head{margin:0 0 8px}
+@media(max-width:760px){.cyber-insights-grid{grid-template-columns:1fr}.cyber-gauge{width:154px;height:154px}.cyber-trend-chart{gap:6px}.cyber-trend-track{width:min(100%,28px)}}
