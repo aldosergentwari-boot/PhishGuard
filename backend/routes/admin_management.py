@@ -444,6 +444,28 @@ def management_analytics():
     }})
 
 
+@admin_management_bp.get("/api/admin/management/security-events")
+def admin_security_events():
+    """Return a privacy-conscious feed of recent platform scan verdicts."""
+    denied = _guard()
+    if denied:
+        return denied
+    try:
+        limit = min(max(int(request.args.get("limit", 8)), 1), 25)
+    except (TypeError, ValueError):
+        return jsonify({"success": False, "error": "Invalid event limit."}), 400
+    with auth_service.connection() as db:
+        rows = db.execute("""SELECT id,domain,prediction,risk_score,scanned_at
+            FROM scan_history ORDER BY id DESC LIMIT ?""", (limit,)).fetchall()
+    events = []
+    for row in rows:
+        item = dict(row)
+        prediction = str(item.get("prediction") or "UNKNOWN").upper()
+        item["severity"] = "high" if prediction == "PHISHING" else "medium" if prediction == "SUSPICIOUS" else "info"
+        item["title"] = "Phishing threat detected" if prediction == "PHISHING" else "Suspicious URL flagged" if prediction == "SUSPICIOUS" else "URL scan completed"
+        events.append(item)
+    return jsonify({"success": True, "events": events}), 200
+
 @admin_management_bp.get("/api/admin/management/audit")
 def management_audit():
     denied = _guard()
