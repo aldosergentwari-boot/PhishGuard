@@ -63,3 +63,20 @@ tbody tr:hover{background:rgba(73,177,128,.055)!important}
 .cyber-admin-trend{margin:18px 0 22px;padding:18px;border-radius:14px}
 .cyber-admin-trend .section-head{margin:0 0 8px}
 @media(max-width:760px){.cyber-insights-grid{grid-template-columns:1fr}.cyber-gauge{width:154px;height:154px}.cyber-trend-chart{gap:6px}.cyber-trend-track{width:min(100%,28px)}}
+/* Near-real-time security event feeds and service heartbeat */
+.cyber-events-panel{margin-top:16px;padding:18px;border-radius:14px}
+.cyber-events-panel .panel-heading,.cyber-events-panel .section-head{margin-bottom:8px}
+.cyber-events-list{display:flex;flex-direction:column}
+.cyber-event-row{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:12px;align-items:center;padding:13px 4px;border-top:1px solid rgba(91,207,161,.11)}
+.cyber-event-mark{width:8px;height:8px;border-radius:50%;background:#68d7a8;box-shadow:0 0 10px currentColor}
+.cyber-event-mark.high{background:#ef6666;color:#ef6666}.cyber-event-mark.medium{background:#f0ad45;color:#f0ad45}.cyber-event-mark.info{background:#68d7a8;color:#68d7a8}
+.cyber-event-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
+.cyber-event-copy strong{font-size:11px;letter-spacing:.5px;color:#a7e8c5}
+.cyber-event-copy span{font-size:10px;color:#77998c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cyber-event-meta{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.cyber-event-meta b{font-size:10px;color:#83cfa8}.cyber-event-meta time{font-size:9px;color:#67897d;white-space:nowrap}
+.status-indicator.is-offline{background:#ef6666!important;box-shadow:0 0 10px rgba(239,102,102,.65)!important}
+.admin-service-status{display:inline-flex;align-items:center;gap:7px;color:#83cfa8;font-size:9px;letter-spacing:.8px;white-space:nowrap}
+.admin-service-status i{width:7px;height:7px;border-radius:50%;background:#68d7a8;box-shadow:0 0 10px #68d7a8}
+.admin-service-status i.is-offline{background:#ef6666;box-shadow:0 0 10px #ef6666}
+@media(max-width:620px){.cyber-event-row{grid-template-columns:9px minmax(0,1fr)}.cyber-event-meta{grid-column:2;align-items:flex-start;flex-direction:row;flex-wrap:wrap}.admin-service-status{display:none}}
