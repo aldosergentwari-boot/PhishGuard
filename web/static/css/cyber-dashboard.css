@@ -92,3 +92,159 @@ tbody tr:hover{background:rgba(73,177,128,.055)!important}
 .plan-usage-inline-footer{font-size:9px;color:#719889}
 .plan-usage-inline-footer strong{color:#a1e5c1;font-weight:600}
 .plan-usage-reset{margin:5px 2px 0;font-size:9px;color:#668b7c}
+
+
+/* PHISHGUARD SECURITY OPERATIONS DESIGN REFRESH
+   Visual-only layer: preserves all existing markup, navigation and behaviour. */
+:root{
+ --cyber-bg:#070d18;
+ --cyber-line:rgba(112,151,190,.19);
+ --cyber-green:#63e0ad;
+ --cyber-cyan:#5bd8e8;
+ --cyber-panel:rgba(13,23,39,.94);
+ --cyber-muted:#8297ae;
+}
+html{background:#070d18!important}
+body{
+ background-color:#070d18!important;
+ background-image:
+  radial-gradient(ellipse at 72% -12%,rgba(37,119,139,.16),transparent 36%),
+  radial-gradient(ellipse at 8% 34%,rgba(33,125,100,.105),transparent 31%),
+  linear-gradient(rgba(112,160,190,.022) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(112,160,190,.022) 1px,transparent 1px)!important;
+ background-size:auto,auto,48px 48px,48px 48px!important;
+}
+.sidebar,.admin-app .sidebar{
+ background:linear-gradient(180deg,rgba(9,18,32,.985),rgba(7,14,26,.985))!important;
+ border-right:1px solid rgba(102,160,181,.2)!important;
+ box-shadow:12px 0 38px rgba(0,0,0,.2),inset -1px 0 rgba(91,216,232,.035)!important;
+}
+.brand-mark,.admin-app .brand-symbol{
+ border:1px solid rgba(128,240,194,.34)!important;
+ background:linear-gradient(145deg,#74e9bd 0%,#2a9c78 52%,#17634f 100%)!important;
+ box-shadow:0 8px 28px rgba(42,190,139,.2),inset 0 1px rgba(255,255,255,.28)!important;
+}
+.brand h2,.admin-app .brand-copy strong{font-weight:800;letter-spacing:-.55px!important;color:#e2f8f0!important}
+.brand small,.admin-app .brand-copy small{letter-spacing:1.65px!important;color:#6d9d91!important}
+.workspace-label{color:#668a8c!important;letter-spacing:1.8px!important}
+.navigation,.admin-app .navs{gap:5px}
+.nav-link,.admin-app .nav{
+ min-height:45px!important;border-radius:10px!important;
+ color:#91a5b8!important;transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease!important;
+}
+.nav-link:hover,.admin-app .nav:hover{
+ color:#e4f7f1!important;background:rgba(56,112,120,.13)!important;
+ border-color:rgba(91,216,232,.12)!important;transform:translateX(2px);
+}
+.nav-link.active,.admin-app .nav.active{
+ color:#dffcf0!important;
+ background:linear-gradient(100deg,rgba(48,173,126,.2),rgba(35,115,130,.075))!important;
+ border:1px solid rgba(94,220,173,.25)!important;
+ box-shadow:inset 3px 0 #64e0ad,0 6px 20px rgba(0,0,0,.12)!important;
+}
+.nav-link.active .nav-icon,.admin-app .nav.active .nav-svg{color:#73e8b9!important}
+.nav-tag{border:1px solid rgba(91,216,232,.18);background:rgba(40,138,151,.13)!important;color:#7ce6ec!important}
+.topbar,.admin-app .topbar{
+ background:rgba(8,16,29,.88)!important;
+ border-bottom:1px solid rgba(102,160,181,.19)!important;
+ box-shadow:0 10px 35px rgba(0,0,0,.12)!important;
+ backdrop-filter:blur(20px)!important;
+}
+.breadcrumb,.admin-app .eyebrow{color:#79bba6!important;letter-spacing:1.7px}
+.breadcrumb strong,.admin-app .topbar h1{color:#e0f7ef!important}
+.topbar-subtitle{color:#7892a5!important}
+.page-heading h1,.section-heading h2,.panel-heading h3,.admin-app .section-head h2{
+ color:#e1f5ee!important;letter-spacing:-.45px!important;
+}
+.page-heading h1{font-weight:800!important}
+.page-heading p,.section-heading p,.panel-heading p,.admin-app .section-head p{color:#8299a8!important}
+.welcome-banner{
+ position:relative;overflow:hidden;
+ background:
+  radial-gradient(circle at 82% 45%,rgba(65,220,169,.17),transparent 27%),
+  linear-gradient(112deg,rgba(12,42,43,.98),rgba(12,28,43,.98) 57%,rgba(10,34,39,.98))!important;
+ border:1px solid rgba(92,211,177,.27)!important;
+ box-shadow:0 18px 48px rgba(0,0,0,.19),inset 0 1px rgba(255,255,255,.035)!important;
+}
+.welcome-banner:after{
+ content:"";position:absolute;inset:0;pointer-events:none;opacity:.32;
+ background:linear-gradient(115deg,transparent 48%,rgba(94,222,184,.08) 48.2%,transparent 48.6%);
+}
+.banner-label{letter-spacing:1.45px!important}
+.stat-card,.panel,.admin-app .panel,.admin-app .metric{
+ background:linear-gradient(145deg,rgba(16,29,47,.97),rgba(10,20,35,.98))!important;
+ border:1px solid rgba(105,155,178,.19)!important;
+ border-radius:15px!important;
+ box-shadow:0 12px 32px rgba(0,0,0,.16),inset 0 1px rgba(255,255,255,.035)!important;
+ transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease!important;
+}
+.stat-card:hover,.panel:hover,.admin-app .metric:hover{
+ border-color:rgba(91,216,190,.34)!important;
+ box-shadow:0 16px 38px rgba(0,0,0,.22),0 0 22px rgba(55,186,148,.055)!important;
+}
+.stat-value,.admin-app .metric strong{color:#8ce8bf!important}
+.stat-label,.stat-bottom,.stat-caption,.admin-app .metric small{color:#8199a8!important}
+.stat-icon.green,.admin-app .metric-icon{
+ color:#7be8b9!important;background:rgba(66,178,137,.12)!important;
+ border:1px solid rgba(98,219,174,.13)!important;
+}
+.primary-button,.banner-button,.admin-app .btn.primary{
+ border:1px solid rgba(111,239,190,.4)!important;
+ background:linear-gradient(115deg,#197b61,#269c76 55%,#217d75)!important;
+ box-shadow:0 8px 22px rgba(25,155,111,.2),inset 0 1px rgba(255,255,255,.14)!important;
+ letter-spacing:.2px;
+}
+.primary-button:hover,.banner-button:hover,.admin-app .btn.primary:hover{
+ filter:brightness(1.1);transform:translateY(-1px);
+}
+.connection-pill,.profile-avatar,.admin-service-status,.admin-app .owner-chip,.admin-app .btn{
+ border-color:rgba(105,163,183,.22)!important;
+}
+.profile-avatar,.admin-app .owner-chip{
+ background:linear-gradient(145deg,#14283a,#0d1b2d)!important;
+ color:#d9f7ed!important;
+}
+.admin-app .btn{
+ background:linear-gradient(145deg,#14283a,#0d1b2d)!important;
+ color:#c7d9e5!important;
+}
+.admin-app .btn:hover{border-color:rgba(91,216,190,.38)!important;background:#183044!important}
+.admin-app .btn.primary{color:#f3fff9!important}
+.admin-app .owner-avatar{background:linear-gradient(145deg,#287f68,#174c4c)!important;color:#e2fff4!important}
+.admin-app .admin-service-status{padding:9px 11px;border:1px solid rgba(91,216,173,.16);border-radius:9px;background:rgba(21,72,62,.12)}
+.admin-app th,.admin-app td{border-color:rgba(105,155,178,.13)!important}
+.admin-app th{color:#83b9aa!important;background:rgba(18,39,53,.45)}
+.admin-app tbody tr:nth-child(even){background:rgba(255,255,255,.012)}
+.admin-app tbody tr:hover{background:rgba(67,180,143,.065)!important}
+.admin-app .table-wrap{
+ background:linear-gradient(145deg,rgba(13,25,42,.97),rgba(9,18,32,.98))!important;
+ border-color:rgba(105,155,178,.19)!important;
+ box-shadow:0 12px 32px rgba(0,0,0,.15)!important;
+}
+.admin-app input,.admin-app select,.admin-app textarea{
+ border-radius:9px!important;background:#0a1728!important;
+ border-color:rgba(105,163,183,.23)!important;color:#e1f3ed!important;
+}
+.admin-app input:focus,.admin-app select:focus,.admin-app textarea:focus{
+ border-color:rgba(91,216,190,.62)!important;box-shadow:0 0 0 3px rgba(91,216,190,.09)!important;
+}
+.admin-app .pill{background:rgba(48,160,119,.11)!important;color:#8de6ba!important}
+.admin-app .pill.off{background:rgba(225,83,111,.1)!important;color:#ff9aaa!important}
+.admin-app .chart-tag{border-color:rgba(91,216,190,.23)!important;background:rgba(46,151,120,.1)!important;color:#91e9c3!important}
+.admin-app .bar-track{background:rgba(125,155,176,.13)!important}
+.admin-app .bar-fill{background:linear-gradient(90deg,#258f70,#65e1b1)!important}
+.admin-app .bar-fill.red{background:linear-gradient(90deg,#bd526b,#ff91a4)!important}
+.admin-app .admin-footer{border-color:rgba(105,155,178,.15)!important;color:#708c9b!important}
+.sidebar-status,.sidebar-footer{
+ border-color:rgba(105,163,183,.16)!important;
+ background:linear-gradient(145deg,rgba(18,39,53,.78),rgba(10,24,38,.82))!important;
+}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+ outline:2px solid #65dfb2!important;outline-offset:3px!important;
+}
+@media(max-width:760px){
+ .sidebar,.admin-app .sidebar{box-shadow:0 12px 32px rgba(0,0,0,.2)!important}
+ .topbar,.admin-app .topbar{backdrop-filter:blur(16px)!important}
+ .welcome-banner{border-radius:13px!important}
+ .admin-app .top-actions{flex-wrap:wrap}
+}
