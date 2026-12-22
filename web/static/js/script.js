@@ -45,6 +45,7 @@ const state = {
     authenticated: false,
     account: null,
     planId: 'guest',
+    scanLimit: 10,
     lastSecurityEventId: null,
     overviewRefreshing: false
 };
@@ -422,24 +423,6 @@ function updateOverviewCards(data) {
     renderOverviewInsights(data.records);
 }
 
-function renderOverviewPlanUsage(billing) {
-    const usage = billing?.usage || {};
-    const plan = billing?.plan || {};
-    const used = Math.max(0, Number(usage.scans_used) || 0);
-    const limit = Math.max(0, Number(usage.scans_limit) || 0);
-    const remaining = Math.max(0, Number(usage.scans_remaining ?? (limit - used)) || 0);
-    const percent = limit > 0 ? Math.min(100, (used / limit) * 100) : 0;
-    const setText = (id, value) => { const node = $(id); if (node) node.textContent = value; };
-    const bar = $('overviewPlanUsageBar');
-    if (bar) bar.style.width = percent + '%';
-    setText('overviewPlanName', String(plan.name || plan.plan_id || 'Guest').toUpperCase());
-    setText('overviewPlanUsageText', used.toLocaleString() + ' / ' + limit.toLocaleString() + ' scans used');
-    setText('overviewPlanUsagePercent', Math.round(percent) + '% USED');
-    setText('overviewPlanUsed', 'Used: ' + used.toLocaleString());
-    setText('overviewPlanRemaining', remaining.toLocaleString() + ' scans remaining');
-    setText('overviewPlanUsageNote', 'Monthly allowance · resets at the start of each UTC calendar month.');
-}
-
 function renderOverviewInsights(records) {
     const gauge = $('overviewRiskGauge');
     const averageNode = $('overviewAverageRisk');
@@ -480,7 +463,7 @@ function renderOverviewInsights(records) {
             return date && !Number.isNaN(date.getTime()) && date.toDateString() === key;
         }).length;
     });
-    const max = Math.max(1, ...counts);
+    const max = Math.max(1, Number(state.scanLimit) || 10);
     trend.innerHTML = days.map((day,index) => '<div class="cyber-trend-column"><div class="cyber-trend-value">'+counts[index]+'</div><div class="cyber-trend-track"><span style="height:'+Math.max(counts[index] ? 8 : 2, counts[index]/max*100)+'%"></span></div><small>'+day.toLocaleDateString(undefined,{weekday:'short'})+'</small></div>').join('');
 }
 
@@ -2078,7 +2061,7 @@ async function loadAccount() {
         if (usageNote) usageNote.textContent = remaining.toLocaleString() +
             ' URL scans remaining this month on your ' + (billing.plan?.name || 'Guest') +
             ' plan. Allowance resets at the start of each UTC calendar month.';
-        renderOverviewPlanUsage(billing);
+        state.scanLimit = limit;
         const exportButton = $('exportHistory');
         if (exportButton) exportButton.hidden = !['pro', 'business'].includes(state.planId);
         signedOut.hidden = state.authenticated;
