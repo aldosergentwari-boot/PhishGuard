@@ -1,0 +1,41 @@
+/* Shared PhishGuard cyber command dashboard theme */
+:root{--cyber-bg:#070b16;--cyber-line:rgba(91,207,161,.22);--cyber-green:#68d7a8}
+html{background:var(--cyber-bg)}
+body{background-color:var(--cyber-bg)!important;background-image:linear-gradient(rgba(82,174,139,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(82,174,139,.035) 1px,transparent 1px),radial-gradient(ellipse at 50% 0%,rgba(47,151,113,.11),transparent 58%)!important;background-size:44px 44px,44px 44px,auto!important;color:#d9eee7}
+.app-shell,.admin-app{background:transparent!important}
+.sidebar,.admin-app .sidebar{background:rgba(10,17,31,.96)!important;border-color:var(--cyber-line)!important;box-shadow:4px 0 28px rgba(34,173,125,.06)}
+.brand-mark,.admin-app .brand-symbol{background:linear-gradient(145deg,#73e0b1,#278b69)!important;box-shadow:0 0 22px rgba(83,220,160,.3)!important}
+.brand h2,.admin-app .brand-copy strong{color:#a4edcb!important;letter-spacing:1px}
+.brand small,.admin-app .brand-copy small,.workspace-label{color:#568c7b!important}
+.nav-link.active,.admin-app .nav.active{background:linear-gradient(90deg,rgba(55,166,121,.2),rgba(55,166,121,.04))!important;border-color:rgba(91,207,161,.28)!important;color:#b5f2d3!important;box-shadow:inset 2px 0 #65d6a4,0 0 18px rgba(61,190,133,.06)}
+.nav-link.active .nav-icon,.admin-app .nav.active .nav-svg{color:var(--cyber-green)!important}
+.topbar,.admin-app .topbar{background:rgba(10,17,31,.92)!important;border-color:var(--cyber-line)!important;box-shadow:0 4px 24px rgba(48,188,133,.07)}
+.breadcrumb,.admin-app .eyebrow{color:#77b99c!important}
+.breadcrumb strong,.admin-app .topbar h1{color:#8fe0b9!important}
+.page-heading h1,.section-heading h2,.panel-heading h3,.admin-app .section-head h2{color:#9be4bf!important;letter-spacing:.045em}
+.page-heading p,.section-heading p,.panel-heading p{color:#72958b!important}
+.welcome-banner{background:radial-gradient(circle at 78% 48%,rgba(48,174,125,.18),transparent 33%),linear-gradient(110deg,#10251f,#101b29 58%,#10231f)!important;border-color:rgba(91,207,161,.32)!important;box-shadow:0 0 28px rgba(47,180,127,.08)}
+.banner-label,.eyebrow{color:#74d6a8!important}
+.welcome-banner h2 span{color:#70d9a9!important}
+.shield-core{background:linear-gradient(145deg,#72e5b0,#23845f)!important;filter:drop-shadow(0 0 18px rgba(67,220,153,.48))!important}
+.shield-ring{border-color:rgba(104,215,168,.4)!important}
+.stat-card,.panel,.admin-app .panel,.admin-app .metric{background:linear-gradient(145deg,rgba(19,30,49,.96),rgba(13,22,38,.98))!important;border:1px solid var(--cyber-line)!important;box-shadow:0 0 20px rgba(50,178,126,.055),inset 0 1px rgba(255,255,255,.025)!important}
+.stat-card:hover,.panel:hover,.admin-app .metric:hover{border-color:rgba(104,215,168,.48)!important;box-shadow:0 0 24px rgba(50,178,126,.1)!important}
+.stat-value,.admin-app .metric strong{color:#7fe0b2!important}
+.stat-label,.stat-bottom,.stat-caption,.admin-app .metric small{color:#70988a!important}
+.stat-icon.green,.admin-app .metric-icon{color:#75dcae!important;background:rgba(66,178,126,.13)!important}
+th,.admin-app th{color:#76b69a!important;border-color:var(--cyber-line)!important}
+td,.admin-app td{color:#b4d2c5!important;border-color:rgba(91,207,161,.12)!important}
+tbody tr:hover{background:rgba(73,177,128,.055)!important}
+.connection-pill,.mode-pill,.engine-chip{border-color:var(--cyber-line)!important}
+.status-indicator,.live-dot{background:#69d9a6!important;box-shadow:0 0 11px rgba(105,217,166,.7)!important}
+.primary-button,.banner-button,.admin-app .btn.primary{background:linear-gradient(120deg,#267e60,#39a879)!important;border-color:#58c997!important;color:#f1fff8!important;box-shadow:0 0 18px rgba(54,190,130,.17)!important}
+.text-button,.admin-app a{color:#77d9ac}
+.bottom-note{border-color:var(--cyber-line)!important;background:rgba(17,33,37,.72)!important}
+.admin-app .section{color:#d9eee7}
+.admin-app .section-head p,.admin-app .muted,.admin-app .field label{color:#78a393!important}
+.admin-app input,.admin-app select,.admin-app textarea{background:#0c1627!important;color:#dcefe6!important;border-color:rgba(91,207,161,.24)!important}
+.admin-app .pill{border-color:rgba(91,207,161,.25)!important}
+@media(max-width:900px){.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.overview-grid{grid-template-columns:1fr}}
+@media(max-width:560px){.stats-grid{grid-template-columns:1fr 1fr}.welcome-banner{padding:22px}.shield-art{width:110px;height:110px;margin-right:0}.shield-core{width:65px;height:74px}.content-area{padding-left:16px;padding-right:16px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
