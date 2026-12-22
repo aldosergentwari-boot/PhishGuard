@@ -89,8 +89,8 @@
 
             <div class="topbar-right">
                 <div class="connection-pill">
-                    <span class="status-indicator"></span>
-                    LOCAL SYSTEM
+                    <span class="status-indicator" id="serviceStatusDot"></span>
+                    <span id="serviceStatusText">CHECKING SERVICE</span>
                 </div>
                 <button type="button" class="mode-pill mode-online" id="modeToggle"
                         aria-pressed="true"
@@ -252,6 +252,7 @@
                     </article>
                 </div>
 
+                <article class="panel cyber-events-panel"><div class="panel-heading"><div><h3>[ LIVE SECURITY EVENTS ]</h3><p>Recent results from your scan history</p></div><span class="cyber-live-label" id="userEventsStatus">MONITORING</span></div><div id="userSecurityEvents" class="cyber-events-list" aria-live="polite"><div class="cyber-empty">Loading recent security events…</div></div></article>
                 <div class="bottom-note">
                     <span>ⓘ</span>
                     <p><strong>Security notice:</strong> A "No threat detected" result does not guarantee that a URL is safe. Always verify unfamiliar websites before sharing sensitive information.</p>
