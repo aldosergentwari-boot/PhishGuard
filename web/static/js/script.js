@@ -426,8 +426,10 @@ function renderOverviewInsights(records) {
     const levelNode = $('overviewRiskLevel');
     const sampleNode = $('overviewRiskSample');
     const trend = $('overviewThreatTrend');
-    const scored = (Array.isArray(records) ? records : []).map(record => getRisk(record))
-        .filter(value => Number.isFinite(value) && value >= 0 && value <= 100);
+    const scored = (Array.isArray(records) ? records : []).map(record => {
+        const raw = record?.final_risk_score ?? record?.risk_score ?? record?.ml_result?.risk_score;
+        return raw === null || raw === undefined || raw === '' ? null : Number(raw);
+    }).filter(value => Number.isFinite(value) && value >= 0 && value <= 100);
     if (gauge && averageNode) {
         if (!scored.length) {
             averageNode.textContent = '—';
