@@ -239,6 +239,19 @@
                     </article>
                 </div>
 
+
+                <div class="cyber-insights-grid">
+                    <article class="panel cyber-gauge-panel">
+                        <div class="panel-heading"><div><h3>[ RISK GAUGE ]</h3><p>Average risk score from loaded scan records</p></div><span class="cyber-live-label">LIVE DATA</span></div>
+                        <div class="cyber-gauge-wrap"><div class="cyber-gauge" id="overviewRiskGauge" style="--risk-angle:0deg"><div class="cyber-gauge-inner"><strong id="overviewAverageRisk">—</strong><span>/ 100</span></div></div></div>
+                        <div class="cyber-gauge-caption"><span id="overviewRiskLevel">Awaiting scan data</span><small id="overviewRiskSample">No scored records loaded</small></div>
+                    </article>
+                    <article class="panel cyber-trend-panel">
+                        <div class="panel-heading"><div><h3>[ THREAT ANALYSIS ]</h3><p>Scans by day · latest seven days in loaded history</p></div><span class="cyber-live-label">7 DAYS</span></div>
+                        <div class="cyber-trend-chart" id="overviewThreatTrend" aria-label="Scan activity for the last seven days"><div class="cyber-empty">Loading scan activity…</div></div>
+                    </article>
+                </div>
+
                 <div class="bottom-note">
                     <span>ⓘ</span>
                     <p><strong>Security notice:</strong> A "No threat detected" result does not guarantee that a URL is safe. Always verify unfamiliar websites before sharing sensitive information.</p>
