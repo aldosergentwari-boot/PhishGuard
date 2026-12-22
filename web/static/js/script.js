@@ -422,12 +422,29 @@ function updateOverviewCards(data) {
     renderOverviewInsights(data.records);
 }
 
+function renderOverviewPlanUsage(billing) {
+    const usage = billing?.usage || {};
+    const plan = billing?.plan || {};
+    const used = Math.max(0, Number(usage.scans_used) || 0);
+    const limit = Math.max(0, Number(usage.scans_limit) || 0);
+    const remaining = Math.max(0, Number(usage.scans_remaining ?? (limit - used)) || 0);
+    const percent = limit > 0 ? Math.min(100, (used / limit) * 100) : 0;
+    const setText = (id, value) => { const node = $(id); if (node) node.textContent = value; };
+    const bar = $('overviewPlanUsageBar');
+    if (bar) bar.style.width = percent + '%';
+    setText('overviewPlanName', String(plan.name || plan.plan_id || 'Guest').toUpperCase());
+    setText('overviewPlanUsageText', used.toLocaleString() + ' / ' + limit.toLocaleString());
+    setText('overviewPlanUsagePercent', Math.round(percent) + '% USED');
+    setText('overviewPlanUsed', 'Used: ' + used.toLocaleString());
+    setText('overviewPlanRemaining', remaining.toLocaleString() + ' scans remaining');
+    setText('overviewPlanUsageNote', 'Monthly allowance · resets at the start of each UTC calendar month.');
+}
+
 function renderOverviewInsights(records) {
     const gauge = $('overviewRiskGauge');
     const averageNode = $('overviewAverageRisk');
     const levelNode = $('overviewRiskLevel');
     const sampleNode = $('overviewRiskSample');
-    const trend = $('overviewThreatTrend');
     const scored = (Array.isArray(records) ? records : []).map(record => {
         const raw = record?.final_risk_score ?? record?.risk_score ?? record?.ml_result?.risk_score;
         return raw === null || raw === undefined || raw === '' ? null : Number(raw);
@@ -446,24 +463,6 @@ function renderOverviewInsights(records) {
         }
     }
     if (sampleNode) sampleNode.textContent = scored.length + ' scored record' + (scored.length === 1 ? '' : 's') + ' loaded';
-    if (!trend) return;
-    const today = new Date();
-    const days = Array.from({length:7}, (_, index) => {
-        const day = new Date(today);
-        day.setHours(0,0,0,0);
-        day.setDate(day.getDate() - (6-index));
-        return day;
-    });
-    const counts = days.map(day => {
-        const key = day.toDateString();
-        return (records || []).filter(record => {
-            const raw = record.scanned_at ?? record.created_at;
-            const date = raw ? new Date(raw) : null;
-            return date && !Number.isNaN(date.getTime()) && date.toDateString() === key;
-        }).length;
-    });
-    const max = Math.max(1, ...counts);
-    trend.innerHTML = days.map((day,index) => '<div class="cyber-trend-column"><div class="cyber-trend-value">'+counts[index]+'</div><div class="cyber-trend-track"><span style="height:'+Math.max(counts[index] ? 8 : 2, counts[index]/max*100)+'%"></span></div><small>'+day.toLocaleDateString(undefined,{weekday:'short'})+'</small></div>').join('');
 }
 
 
@@ -2060,6 +2059,7 @@ async function loadAccount() {
         if (usageNote) usageNote.textContent = remaining.toLocaleString() +
             ' URL scans remaining this month on your ' + (billing.plan?.name || 'Guest') +
             ' plan. Allowance resets at the start of each UTC calendar month.';
+        renderOverviewPlanUsage(billing);
         const exportButton = $('exportHistory');
         if (exportButton) exportButton.hidden = !['pro', 'business'].includes(state.planId);
         signedOut.hidden = state.authenticated;
