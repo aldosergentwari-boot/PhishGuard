@@ -80,3 +80,15 @@ tbody tr:hover{background:rgba(73,177,128,.055)!important}
 .admin-service-status i{width:7px;height:7px;border-radius:50%;background:#68d7a8;box-shadow:0 0 10px #68d7a8}
 .admin-service-status i.is-offline{background:#ef6666;box-shadow:0 0 10px #ef6666}
 @media(max-width:620px){.cyber-event-row{grid-template-columns:9px minmax(0,1fr)}.cyber-event-meta{grid-column:2;align-items:flex-start;flex-direction:row;flex-wrap:wrap}.admin-service-status{display:none}}
+
+/* Compact plan allowance summary inside the user daily scan chart */
+.plan-usage-inline{margin:0 0 2px;padding:10px 2px 8px;border-bottom:1px solid rgba(91,207,161,.12)}
+.plan-usage-inline-heading,.plan-usage-inline-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.plan-usage-inline-heading{font-size:10px;letter-spacing:.6px;color:#80d7ae}
+.plan-usage-inline-heading strong{color:#a1e5c1}
+.plan-usage-inline-heading b{font-size:9px;color:#72cda2}
+.plan-usage-track{height:5px;margin:8px 0 7px;background:rgba(104,215,168,.08);border-radius:8px;overflow:hidden}
+.plan-usage-track .usage-fill{height:100%;border-radius:8px;transition:width .25s ease}
+.plan-usage-inline-footer{font-size:9px;color:#719889}
+.plan-usage-inline-footer strong{color:#a1e5c1;font-weight:600}
+.plan-usage-reset{margin:5px 2px 0;font-size:9px;color:#668b7c}
