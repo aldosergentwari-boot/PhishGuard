@@ -454,6 +454,8 @@ def admin_security_events():
         limit = min(max(int(request.args.get("limit", 8)), 1), 25)
     except (TypeError, ValueError):
         return jsonify({"success": False, "error": "Invalid event limit."}), 400
+    from backend.database.history_service import get_history_service
+    get_history_service()  # Ensure the scan-history table exists on a fresh database.
     with auth_service.connection() as db:
         rows = db.execute("""SELECT id,domain,prediction,risk_score,scanned_at
             FROM scan_history ORDER BY id DESC LIMIT ?""", (limit,)).fetchall()
