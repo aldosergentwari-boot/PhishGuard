@@ -307,6 +307,13 @@ def create_app():
     def home():
         return render_template("index.html")
 
+    @app.get("/api/status")
+    def service_status():
+        """Lightweight same-origin heartbeat for dashboard connection indicators."""
+        from datetime import datetime, timezone
+        return jsonify({"success": True, "service": "online", "internet": True,
+                        "server_time": datetime.now(timezone.utc).isoformat()}), 200
+
     @app.route("/dashboard")
     def dashboard():
         return render_template("index.html")
