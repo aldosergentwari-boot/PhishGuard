@@ -423,11 +423,23 @@ def management_analytics():
         scans = db.execute("SELECT COUNT(*) FROM scan_usage WHERE scanned_at>=?", (month_start,)).fetchone()[0]
         payment_counts = db.execute("""SELECT p.status,COUNT(*) AS n FROM payment_transactions p JOIN users u ON u.id=p.user_id
             WHERE LOWER(u.email)<>? GROUP BY p.status""", (owner,)).fetchall()
+        scan_rows = db.execute(
+            """SELECT date(scanned_at) AS scan_day, COUNT(*) AS n
+               FROM scan_usage
+               WHERE scanned_at >= datetime('now', '-6 days')
+               GROUP BY date(scanned_at) ORDER BY scan_day"""
+        ).fetchall()
+    scan_counts = {row["scan_day"]: row["n"] for row in scan_rows}
+    scan_activity_7d = [
+        {"day": (now.date() - timedelta(days=offset)).isoformat(),
+         "count": scan_counts.get((now.date() - timedelta(days=offset)).isoformat(), 0)}
+        for offset in range(6, -1, -1)
+    ]
     return jsonify({"success": True, "analytics": {
         "total_users": users, "active_users": active, "paid_subscribers": paid,
         "conversion_rate": round((paid / users * 100), 2) if users else 0,
         "lifetime_revenue": round(revenue, 2), "revenue_this_month": round(monthly, 2),
-        "scans_this_month": scans, "payment_counts": {r["status"]: r["n"] for r in payment_counts},
+        "scans_this_month": scans, "scan_activity_7d": scan_activity_7d, "payment_counts": {r["status"]: r["n"] for r in payment_counts},
         "currency_note": "Revenue is the sum of recorded transaction amounts; compare currencies separately where multiple currencies are used."
     }})
 
