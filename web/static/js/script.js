@@ -445,6 +445,7 @@ function renderOverviewInsights(records) {
     const averageNode = $('overviewAverageRisk');
     const levelNode = $('overviewRiskLevel');
     const sampleNode = $('overviewRiskSample');
+    const trend = $('overviewThreatTrend');
     const scored = (Array.isArray(records) ? records : []).map(record => {
         const raw = record?.final_risk_score ?? record?.risk_score ?? record?.ml_result?.risk_score;
         return raw === null || raw === undefined || raw === '' ? null : Number(raw);
