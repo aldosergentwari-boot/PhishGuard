@@ -415,8 +415,53 @@ function updateOverviewCards(data) {
         elements.legendLegitimate.textContent = data.legitimate.toLocaleString();
     }
 
+
     updateOverviewDonut(data);
+    renderOverviewInsights(data.records);
 }
+
+function renderOverviewInsights(records) {
+    const gauge = $('overviewRiskGauge');
+    const averageNode = $('overviewAverageRisk');
+    const levelNode = $('overviewRiskLevel');
+    const sampleNode = $('overviewRiskSample');
+    const trend = $('overviewThreatTrend');
+    const scored = (Array.isArray(records) ? records : []).map(record => getRisk(record))
+        .filter(value => Number.isFinite(value) && value >= 0 && value <= 100);
+    if (gauge && averageNode) {
+        if (!scored.length) {
+            averageNode.textContent = '—';
+            gauge.style.setProperty('--risk-angle', '0deg');
+            if (levelNode) levelNode.textContent = 'No risk scores available';
+        } else {
+            const average = scored.reduce((sum, value) => sum + value, 0) / scored.length;
+            averageNode.textContent = Math.round(average);
+            gauge.style.setProperty('--risk-angle', (average * 3.6) + 'deg');
+            const level = average >= 70 ? 'HIGH RISK' : average >= 35 ? 'MEDIUM RISK' : 'LOW RISK';
+            if (levelNode) levelNode.textContent = level;
+        }
+    }
+    if (sampleNode) sampleNode.textContent = scored.length + ' scored record' + (scored.length === 1 ? '' : 's') + ' loaded';
+    if (!trend) return;
+    const today = new Date();
+    const days = Array.from({length:7}, (_, index) => {
+        const day = new Date(today);
+        day.setHours(0,0,0,0);
+        day.setDate(day.getDate() - (6-index));
+        return day;
+    });
+    const counts = days.map(day => {
+        const key = day.toDateString();
+        return (records || []).filter(record => {
+            const raw = record.scanned_at ?? record.created_at;
+            const date = raw ? new Date(raw) : null;
+            return date && !Number.isNaN(date.getTime()) && date.toDateString() === key;
+        }).length;
+    });
+    const max = Math.max(1, ...counts);
+    trend.innerHTML = days.map((day,index) => '<div class="cyber-trend-column"><div class="cyber-trend-value">'+counts[index]+'</div><div class="cyber-trend-track"><span style="height:'+Math.max(counts[index] ? 8 : 2, counts[index]/max*100)+'%"></span></div><small>'+day.toLocaleDateString(undefined,{weekday:'short'})+'</small></div>').join('');
+}
+
 
 // Update the threat distribution chart
 function updateOverviewDonut(data) {
