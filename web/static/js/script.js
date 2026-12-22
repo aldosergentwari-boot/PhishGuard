@@ -464,7 +464,7 @@ function renderOverviewInsights(records) {
         }).length;
     });
     const max = Math.max(1, Number(state.scanLimit) || 10);
-    trend.innerHTML = days.map((day,index) => '<div class="cyber-trend-column"><div class="cyber-trend-value">'+counts[index]+'</div><div class="cyber-trend-track"><span style="height:'+Math.max(counts[index] ? 8 : 2, counts[index]/max*100)+'%"></span></div><small>'+day.toLocaleDateString(undefined,{weekday:'short'})+'</small></div>').join('');
+    trend.innerHTML = days.map((day,index) => { const height = counts[index] > 0 ? Math.max(2, Math.min(100, counts[index] / max * 100)) : 2; return '<div class="cyber-trend-column"><div class="cyber-trend-value">'+counts[index]+'</div><div class="cyber-trend-track"><span style="height:'+height+'%"></span></div><small>'+day.toLocaleDateString(undefined,{weekday:'short'})+'</small></div>'; }).join('');
 }
 
 
@@ -2061,7 +2061,8 @@ async function loadAccount() {
         if (usageNote) usageNote.textContent = remaining.toLocaleString() +
             ' URL scans remaining this month on your ' + (billing.plan?.name || 'Guest') +
             ' plan. Allowance resets at the start of each UTC calendar month.';
-        state.scanLimit = limit;
+        state.scanLimit = limit || 10;
+        if (Array.isArray(state.lastOverviewRecords)) renderOverviewInsights(state.lastOverviewRecords);
         const exportButton = $('exportHistory');
         if (exportButton) exportButton.hidden = !['pro', 'business'].includes(state.planId);
         signedOut.hidden = state.authenticated;
