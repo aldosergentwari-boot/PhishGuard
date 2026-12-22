@@ -423,13 +423,17 @@ def management_analytics():
         scans = db.execute("SELECT COUNT(*) FROM scan_usage WHERE scanned_at>=?", (month_start,)).fetchone()[0]
         payment_counts = db.execute("""SELECT p.status,COUNT(*) AS n FROM payment_transactions p JOIN users u ON u.id=p.user_id
             WHERE LOWER(u.email)<>? GROUP BY p.status""", (owner,)).fetchall()
+        # Keep this query portable across local SQLite and hosted PostgreSQL.
+        # The stored timestamps are ISO-8601 strings, so lexical comparison and
+        # extracting the YYYY-MM-DD prefix work consistently in both databases.
         scan_rows = db.execute(
-            """SELECT date(scanned_at) AS scan_day, COUNT(*) AS n
+            """SELECT substr(scanned_at, 1, 10) AS scan_day, COUNT(*) AS n
                FROM scan_usage
-               WHERE scanned_at >= datetime('now', '-6 days')
-               GROUP BY date(scanned_at) ORDER BY scan_day"""
+               WHERE scanned_at >= ?
+               GROUP BY substr(scanned_at, 1, 10) ORDER BY scan_day""",
+            ((now - timedelta(days=6)).isoformat(),),
         ).fetchall()
-    scan_counts = {row["scan_day"]: row["n"] for row in scan_rows}
+    scan_counts = {str(row["scan_day"]): row["n"] for row in scan_rows}
     scan_activity_7d = [
         {"day": (now.date() - timedelta(days=offset)).isoformat(),
          "count": scan_counts.get((now.date() - timedelta(days=offset)).isoformat(), 0)}
