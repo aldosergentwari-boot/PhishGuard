@@ -246,9 +246,12 @@
                         <div class="cyber-gauge-wrap"><div class="cyber-gauge" id="overviewRiskGauge" style="--risk-angle:0deg"><div class="cyber-gauge-inner"><strong id="overviewAverageRisk">—</strong><span>/ 100</span></div></div></div>
                         <div class="cyber-gauge-caption"><span id="overviewRiskLevel">Awaiting scan data</span><small id="overviewRiskSample">No scored records loaded</small></div>
                     </article>
-                    <article class="panel cyber-trend-panel">
-                        <div class="panel-heading"><div><h3>[ THREAT ANALYSIS ]</h3><p>Scans by day · latest seven days in loaded history</p></div><span class="cyber-live-label">7 DAYS</span></div>
-                        <div class="cyber-trend-chart" id="overviewThreatTrend" aria-label="Scan activity for the last seven days"><div class="cyber-empty">Loading scan activity…</div></div>
+                    <article class="panel cyber-trend-panel cyber-plan-usage-panel">
+                        <div class="panel-heading"><div><h3>[ PLAN SCAN USAGE ]</h3><p>Your monthly scans used against your current plan allowance</p></div><span class="cyber-live-label" id="overviewPlanName">PLAN</span></div>
+                        <div class="plan-usage-summary"><strong id="overviewPlanUsageText">— / —</strong><span id="overviewPlanUsagePercent">0% USED</span></div>
+                        <div class="usage-track plan-usage-track"><div class="usage-fill" id="overviewPlanUsageBar" style="width:0%"></div></div>
+                        <div class="plan-usage-footer"><span id="overviewPlanUsed">Used: —</span><strong id="overviewPlanRemaining">— scans remaining</strong></div>
+                        <p class="plan-usage-reset" id="overviewPlanUsageNote">Loading your plan allowance…</p>
                     </article>
                 </div>
 
