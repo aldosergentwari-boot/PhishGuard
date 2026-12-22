@@ -44,7 +44,9 @@ const state = {
     internet: null,         // true / false once /api/status has answered
     authenticated: false,
     account: null,
-    planId: 'guest'
+    planId: 'guest',
+    lastSecurityEventId: null,
+    overviewRefreshing: false
 };
 
 let userProfileImageDraft;
@@ -567,69 +569,48 @@ function renderRecentScans(records) {
 }
 
 // Main overview function
-async function loadOverview() {
-    console.log('[PhishGuard] Loading Overview...');
-
+async function loadOverview(silent = false) {
+    if (state.overviewRefreshing) return;
+    state.overviewRefreshing = true;
     const tbody = $('recentScans');
-
-    if (tbody) {
-        tbody.innerHTML = `
-            <tr>
-                <td colspan="4" class="empty-cell">
-                    Loading scan history...
-                </td>
-            </tr>
-        `;
-    }
-
+    if (tbody && !silent && !state.lastOverviewRecords.length) tbody.innerHTML = '<tr><td colspan="4" class="empty-cell">Loading scan history...</td></tr>';
     try {
         const data = await getOverviewData();
-
-        console.log('[PhishGuard] Overview data:', data);
-
-        // Save loaded records
+        const previousId = state.lastSecurityEventId;
+        const newest = data.records[0];
+        const newestId = newest ? String(getScanId(newest)) : null;
         state.lastOverviewRecords = data.records;
-
-        // Update statistic cards
+        if (newestId) {
+            if (previousId && newestId !== previousId && (isPhishing(newest) || isSuspicious(newest))) {
+                showToast((isPhishing(newest) ? 'New phishing threat detected: ' : 'New suspicious URL detected: ') + (getDomain(newest) || 'unknown domain'), 'warning');
+            }
+            state.lastSecurityEventId = newestId;
+        }
         updateOverviewCards(data);
-
-        // Update recent activity table
         renderRecentScans(data.records);
-
-        console.log('[PhishGuard] Overview updated successfully.');
-
+        renderUserSecurityEvents(data.records);
     } catch (error) {
         console.error('[PhishGuard] Overview error:', error);
-
-        if (tbody) {
-            tbody.innerHTML = `
-                <tr>
-                    <td colspan="4" class="empty-cell">
-                        Failed to load scan activity:
-                        ${escapeHtml(error.message)}
-                    </td>
-                </tr>
-            `;
-        }
-
-        // Show error instead of leaving old numbers
-        [
-            'totalScans',
-            'phishingCount',
-            'legitimateCount'
-        ].forEach(id => {
-            if ($(id)) {
-                $(id).textContent = '—';
-            }
-        });
-
-        showToast(
-            'Overview could not be loaded: ' + error.message,
-            'error'
-        );
-    }
+        if (tbody && !silent) tbody.innerHTML = '<tr><td colspan="4" class="empty-cell">Failed to load scan activity: ' + escapeHtml(error.message) + '</td></tr>';
+        if (!silent) showToast('Overview could not be loaded: ' + error.message, 'error');
+    } finally { state.overviewRefreshing = false; }
 }
 
+function renderUserSecurityEvents(records) {
+    const list = $('userSecurityEvents');
+    if (!list) return;
+    const items = (Array.isArray(records) ? records : []).slice(0, 6);
+    if ($('userEventsStatus')) $('userEventsStatus').textContent = 'MONITORING';
+    if (!items.length) { list.innerHTML = '<div class="cyber-empty">No scan events recorded yet. Run a URL scan to begin monitoring.</div>'; return; }
+    list.innerHTML = items.map(record => {
+        const prediction = getPrediction(record);
+        const severity = prediction === 'PHISHING' ? 'high' : prediction === 'SUSPICIOUS' ? 'medium' : 'info';
+        const label = prediction === 'PHISHING' ? 'PHISHING THREAT' : prediction === 'SUSPICIOUS' ? 'SUSPICIOUS URL' : prediction === 'LEGITIMATE' ? 'NO THREAT DETECTED' : 'SCAN RESULT';
+        const domain = getDomain(record) || getUrl(record) || 'Unknown destination';
+        const risk = record.risk_score ?? record.final_risk_score ?? '—';
+        return '<div class="cyber-event-row"><span class="cyber-event-mark '+severity+'"></span><div class="cyber-event-copy"><strong>'+escapeHtml(label)+'</strong><span>'+escapeHtml(domain)+'</span></div><div class="cyber-event-meta"><b>'+escapeHtml(String(risk))+' risk</b><time>'+escapeHtml(formatDate(record.scanned_at ?? record.created_at))+'</time></div></div>';
+    }).join('');
+}
 /* =========================================
    6. PAGE NAVIGATION
 ========================================= */
@@ -1908,6 +1889,14 @@ function renderModeUI() {
     if (sidebar) sidebar.textContent = sidebarText;
 }
 
+async function refreshServiceStatus() {
+    const dot = $('serviceStatusDot');
+    const label = $('serviceStatusText');
+    const update = online => { if (dot) dot.classList.toggle('is-offline', !online); if (label) label.textContent = online ? 'SERVICE ONLINE' : 'SERVICE UNREACHABLE'; };
+    if (!navigator.onLine) { update(false); return; }
+    try { const response = await fetch('/api/status', {credentials:'same-origin', cache:'no-store'}); if (!response.ok) throw new Error('Service unavailable'); const payload = await response.json(); update(payload?.service === 'online'); }
+    catch (_) { update(false); }
+}
 async function refreshInternetStatus() {
     // Respect an explicit Offline preference; otherwise detect connectivity on startup.
     // Do not even call the local status endpoint while Offline mode is active.
@@ -1945,6 +1934,7 @@ function toggleMode() {
         'info'
     );
 
+    void refreshServiceStatus();
     if (state.onlineMode) {
         void refreshInternetStatus();
     } else {
@@ -2677,6 +2667,9 @@ document.addEventListener('DOMContentLoaded', () => {
     window.setInterval(() => {
         if (state.authenticated && !document.hidden) void loadAccountNotifications();
     }, 45000);
+    window.setInterval(() => { if (!document.hidden) { void loadOverview(true); void refreshServiceStatus(); if (state.authenticated) void loadAccountNotifications(); } }, 20000);
+    window.addEventListener('online', refreshServiceStatus);
+    window.addEventListener('offline', refreshServiceStatus);
     document.addEventListener('visibilitychange', () => {
         if (state.authenticated && !document.hidden) void loadAccountNotifications();
     });
