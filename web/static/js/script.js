@@ -1286,7 +1286,7 @@ async function handleScanSubmit(event) {
         void Promise.allSettled([
             loadOverview(),
             loadHistory(),
-            ...(state.authenticated ? [loadAccount()] : [])
+            loadAccount()
         ]);
 
     } catch (error) {
@@ -1894,7 +1894,7 @@ async function refreshServiceStatus() {
     const label = $('serviceStatusText');
     const update = online => { if (dot) dot.classList.toggle('is-offline', !online); if (label) label.textContent = online ? 'SERVICE ONLINE' : 'SERVICE UNREACHABLE'; };
     if (!navigator.onLine) { update(false); return; }
-    try { const response = await fetch('/api/status', {credentials:'same-origin', cache:'no-store'}); if (!response.ok) throw new Error('Service unavailable'); const payload = await response.json(); update(payload?.service === 'online'); }
+    try { const response = await fetch('/api/status', {credentials:'same-origin', cache:'no-store'}); if (!response.ok) throw new Error('Service unavailable'); const payload = await response.json(); update(payload?.success === true); }
     catch (_) { update(false); }
 }
 async function refreshInternetStatus() {
