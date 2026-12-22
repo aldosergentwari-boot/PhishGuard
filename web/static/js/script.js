@@ -433,7 +433,7 @@ function renderOverviewPlanUsage(billing) {
     const bar = $('overviewPlanUsageBar');
     if (bar) bar.style.width = percent + '%';
     setText('overviewPlanName', String(plan.name || plan.plan_id || 'Guest').toUpperCase());
-    setText('overviewPlanUsageText', used.toLocaleString() + ' / ' + limit.toLocaleString());
+    setText('overviewPlanUsageText', used.toLocaleString() + ' / ' + limit.toLocaleString() + ' scans used');
     setText('overviewPlanUsagePercent', Math.round(percent) + '% USED');
     setText('overviewPlanUsed', 'Used: ' + used.toLocaleString());
     setText('overviewPlanRemaining', remaining.toLocaleString() + ' scans remaining');
@@ -463,6 +463,24 @@ function renderOverviewInsights(records) {
         }
     }
     if (sampleNode) sampleNode.textContent = scored.length + ' scored record' + (scored.length === 1 ? '' : 's') + ' loaded';
+    if (!trend) return;
+    const today = new Date();
+    const days = Array.from({length:7}, (_, index) => {
+        const day = new Date(today);
+        day.setHours(0,0,0,0);
+        day.setDate(day.getDate() - (6-index));
+        return day;
+    });
+    const counts = days.map(day => {
+        const key = day.toDateString();
+        return (Array.isArray(records) ? records : []).filter(record => {
+            const raw = record?.scanned_at ?? record?.created_at;
+            const date = raw ? new Date(raw) : null;
+            return date && !Number.isNaN(date.getTime()) && date.toDateString() === key;
+        }).length;
+    });
+    const max = Math.max(1, ...counts);
+    trend.innerHTML = days.map((day,index) => '<div class="cyber-trend-column"><div class="cyber-trend-value">'+counts[index]+'</div><div class="cyber-trend-track"><span style="height:'+Math.max(counts[index] ? 8 : 2, counts[index]/max*100)+'%"></span></div><small>'+day.toLocaleDateString(undefined,{weekday:'short'})+'</small></div>').join('');
 }
 
 
