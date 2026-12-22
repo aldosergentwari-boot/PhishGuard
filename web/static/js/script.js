@@ -588,7 +588,6 @@ async function loadOverview(silent = false) {
         }
         updateOverviewCards(data);
         renderRecentScans(data.records);
-        renderUserSecurityEvents(data.records);
     } catch (error) {
         console.error('[PhishGuard] Overview error:', error);
         if (tbody && !silent) tbody.innerHTML = '<tr><td colspan="4" class="empty-cell">Failed to load scan activity: ' + escapeHtml(error.message) + '</td></tr>';
@@ -596,21 +595,6 @@ async function loadOverview(silent = false) {
     } finally { state.overviewRefreshing = false; }
 }
 
-function renderUserSecurityEvents(records) {
-    const list = $('userSecurityEvents');
-    if (!list) return;
-    const items = (Array.isArray(records) ? records : []).slice(0, 6);
-    if ($('userEventsStatus')) $('userEventsStatus').textContent = 'MONITORING';
-    if (!items.length) { list.innerHTML = '<div class="cyber-empty">No scan events recorded yet. Run a URL scan to begin monitoring.</div>'; return; }
-    list.innerHTML = items.map(record => {
-        const prediction = getPrediction(record);
-        const severity = prediction === 'PHISHING' ? 'high' : prediction === 'SUSPICIOUS' ? 'medium' : 'info';
-        const label = prediction === 'PHISHING' ? 'PHISHING THREAT' : prediction === 'SUSPICIOUS' ? 'SUSPICIOUS URL' : prediction === 'LEGITIMATE' ? 'NO THREAT DETECTED' : 'SCAN RESULT';
-        const domain = getDomain(record) || getUrl(record) || 'Unknown destination';
-        const risk = record.risk_score ?? record.final_risk_score ?? '—';
-        return '<div class="cyber-event-row"><span class="cyber-event-mark '+severity+'"></span><div class="cyber-event-copy"><strong>'+escapeHtml(label)+'</strong><span>'+escapeHtml(domain)+'</span></div><div class="cyber-event-meta"><b>'+escapeHtml(String(risk))+' risk</b><time>'+escapeHtml(formatDate(record.scanned_at ?? record.created_at))+'</time></div></div>';
-    }).join('');
-}
 /* =========================================
    6. PAGE NAVIGATION
 ========================================= */
