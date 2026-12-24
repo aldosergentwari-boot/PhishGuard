@@ -329,3 +329,7 @@ table{width:100%;border-collapse:separate;border-spacing:0;white-space:normal}th
 .inbox-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
 .inbox-actions .notification-delete-button{color:#ff9cab;border-color:rgba(255,135,155,.25)}
 .inbox-actions .notification-delete-button:hover{background:rgba(255,135,155,.10)}
+
+/* Audit log deletion action */
+.audit-delete-button{color:#ff9cab!important;border-color:rgba(255,135,155,.25)}
+.audit-delete-button:hover{background:rgba(255,135,155,.10)}
