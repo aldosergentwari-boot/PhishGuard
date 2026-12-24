@@ -2155,7 +2155,10 @@ function renderNotifications(items, unreadCount) {
         return '<article class="account-notification-item' + (unread ? ' is-unread' : ' is-read') + '">' +
             '<div class="account-notification-meta"><strong>' + escapeHtml(item.title) +
             '</strong><span>' + escapeHtml(String(item.category || 'account').toUpperCase()) +
-            '</span></div><p>' + escapeHtml(item.message) + '</p><div class="account-notification-footer"><time>' +
+            '</span></div><p>' + escapeHtml(item.message) + '</p>' +
+            (typeof item.action_url === 'string' && /^\\/subscription\\/request\\/\\d+\\/payment$/.test(item.action_url)
+                ? '<p><a class="text-button" href="' + escapeHtml(item.action_url) + '">View payment instructions / submit proof</a></p>' : '') +
+            '<div class="account-notification-footer"><time>' +
             escapeHtml(when) + '</time>' + (item.id === 'account-unverified-local' ? '<button class="text-button" type="button" onclick="document.getElementById(\'resendVerification\')?.click()">Send verification link</button>' : '') + (unread
                 ? '<button class="text-button" type="button" data-notification-read="' + escapeHtml(item.id) + '">Mark as read</button>'
                 : '<span class="notification-read-label">Read</span>') + '</div></article>';
