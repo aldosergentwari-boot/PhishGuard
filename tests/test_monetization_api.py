@@ -340,3 +340,79 @@ def test_paid_plan_request_page_only_accepts_pro_or_business(client):
     assert client.get("/subscription/request?plan=pro").status_code == 200
     assert client.get("/subscription/request?plan=business").status_code == 200
     assert client.get("/subscription/request?plan=free").status_code == 302
+
+def test_country_currency_quote_is_converted_and_locked_on_request(client, monkeypatch):
+    from backend.services import currency_service
+
+    monkeypatch.setattr(currency_service, "get_countries", lambda: [
+        {"code": "RW", "name": "Rwanda", "currency": "RWF"}
+    ])
+    monkeypatch.setattr(currency_service, "get_usd_rates", lambda: {
+        "rates": {"USD": 1.0, "RWF": 1450.0},
+        "updated_at": "2026-12-24T12:00:00Z",
+        "source": "test-provider",
+    })
+
+    quote_response = client.get(
+        "/api/billing/quote?plan=pro&country_code=RW&currency_code=RWF"
+    )
+    assert quote_response.status_code == 200
+    quote = quote_response.get_json()["quote"]
+    assert quote["base_amount_usd"] == 7.45
+    assert quote["currency_code"] == "RWF"
+    assert quote["amount"] == 10802.5
+    assert quote["local_amount"] == 10802.5
+    assert quote["local_exchange_rate"] == 1450.0
+
+    token = _csrf(client)
+    registered = client.post(
+        "/api/auth/register",
+        json={"email": "currency-request@example.com", "password": "correct horse battery"},
+        headers={"X-CSRF-Token": token},
+    )
+    assert registered.status_code == 201
+    token = _csrf(client)
+    submitted = client.post(
+        "/api/billing/requests",
+        json={
+            "plan_id": "pro",
+            "customer_name": "Currency Customer",
+            "phone_number": "+250788123456",
+            "payment_method": "mtn_momo",
+            "country_code": "RW",
+            "currency_code": "RWF",
+        },
+        headers={"X-CSRF-Token": token},
+    )
+    assert submitted.status_code == 201
+    stored = submitted.get_json()["quote"]
+    assert stored["amount"] == 10802.5
+    from backend.database.auth_service import auth_service
+    with auth_service.connection() as db:
+        row = db.execute(
+            "SELECT country_code,currency_code,base_amount_usd,quoted_amount,local_amount,local_exchange_rate "
+            "FROM subscription_requests WHERE user_id=1 ORDER BY id DESC LIMIT 1"
+        ).fetchone()
+    assert row["country_code"] == "RW"
+    assert row["currency_code"] == "RWF"
+    assert row["base_amount_usd"] == 7.45
+    assert row["quoted_amount"] == 10802.5
+    assert row["local_amount"] == 10802.5
+    assert row["local_exchange_rate"] == 1450.0
+
+
+def test_currency_quote_rejects_unrelated_payment_currency(client, monkeypatch):
+    from backend.services import currency_service
+
+    monkeypatch.setattr(currency_service, "get_countries", lambda: [
+        {"code": "RW", "name": "Rwanda", "currency": "RWF"}
+    ])
+    monkeypatch.setattr(currency_service, "get_usd_rates", lambda: {
+        "rates": {"USD": 1.0, "RWF": 1450.0},
+        "updated_at": "2026-12-24T12:00:00Z",
+        "source": "test-provider",
+    })
+    response = client.get(
+        "/api/billing/quote?plan=pro&country_code=RW&currency_code=KES"
+    )
+    assert response.status_code == 400
