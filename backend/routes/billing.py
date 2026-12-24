@@ -9,7 +9,8 @@ from backend.database.auth_service import auth_service
 from backend.services.plan_service import (
     PLANS, PLAN_LIMITS, get_account_plan, get_usage
 )
-from backend.services.user_identity import get_current_user_id\nfrom backend.services.currency_service import get_currency_options, build_subscription_quote
+from backend.services.user_identity import get_current_user_id
+from backend.services.currency_service import get_currency_options, build_subscription_quote
 
 billing_bp = Blueprint("billing", __name__)
 
@@ -26,6 +27,28 @@ def list_plans():
         "plans": public_plans,
         "checkout": {"enabled": False, "manual_requests": True, "provider": None, "card": False, "mobile_money": False, "mobile_money_provider": None, "mobile_money_prices_rwf": {}},
     }), 200
+
+
+@billing_bp.get("/api/billing/currency-options")
+def currency_options():
+    try:
+        return jsonify(get_currency_options()), 200
+    except Exception:
+        return jsonify({"success": False, "error": "Currency options are temporarily unavailable."}), 503
+
+
+@billing_bp.get("/api/billing/quote")
+def subscription_quote():
+    plan_id = request.args.get("plan", "")
+    country_code = request.args.get("country_code", "")
+    currency_code = request.args.get("currency_code") or None
+    try:
+        quote = build_subscription_quote(plan_id, country_code, currency_code)
+    except ValueError as exc:
+        return jsonify({"success": False, "error": str(exc)}), 400
+    response = jsonify({"success": True, "quote": quote})
+    response.headers["Cache-Control"] = "no-store"
+    return response, 200
 
 
 @billing_bp.get("/api/billing/me")
@@ -125,6 +148,8 @@ def _ensure_subscription_request_table(db):
         "exchange_rate": "REAL NOT NULL DEFAULT 1",
         "exchange_rate_updated_at": "TEXT NOT NULL DEFAULT ''",
         "exchange_rate_source": "TEXT NOT NULL DEFAULT ''",
+        "local_amount": "REAL NOT NULL DEFAULT 0",
+        "local_exchange_rate": "REAL NOT NULL DEFAULT 1",
     }
     for column, definition in additions.items():
         if column not in existing_columns:
@@ -158,7 +183,13 @@ def subscription_request_page():
     plan = request.args.get("plan", "").strip().lower()
     if plan not in ("pro", "business"):
         return redirect("/?page=pricing")
-    return render_template("subscription_request.html", selected_plan=plan, owner_email=os.getenv("PHISHGUARD_OWNER_EMAIL", "").strip())
+    return render_template(
+        "subscription_request.html",
+        selected_plan=plan,
+        selected_price=PLANS[plan]["price_usd"],
+        billing_interval="month" if plan == "pro" else "7 months",
+        owner_email=os.getenv("PHISHGUARD_OWNER_EMAIL", "").strip(),
+    )
 
 
 @billing_bp.post("/api/billing/requests")
@@ -184,6 +215,13 @@ def create_subscription_request():
     if len(message) > 1000:
         return jsonify({"success": False, "error": "Message must be 1,000 characters or fewer."}), 400
 
+    country_code = str(data.get("country_code") or "").strip().upper()
+    currency_code = str(data.get("currency_code") or "").strip().upper()
+    try:
+        quote = build_subscription_quote(plan_id, country_code, currency_code or None)
+    except ValueError as exc:
+        return jsonify({"success": False, "error": str(exc)}), 400
+
     now = datetime.now(timezone.utc).isoformat()
     with auth_service.connection() as db:
         _ensure_subscription_request_table(db)
@@ -196,15 +234,18 @@ def create_subscription_request():
         cur = db.execute("""INSERT INTO subscription_requests
             (user_id,plan_id,customer_name,customer_email,phone_number,payment_method,message,status,created_at,updated_at,
              country_code,country_name,local_currency,currency_code,base_amount_usd,quoted_amount,exchange_rate,
-             exchange_rate_updated_at,exchange_rate_source)
-            VALUES (?,?,?,?,?,?,?,'pending',?,?,?,?,?,?,?,?,?,?,?)""",
+             exchange_rate_updated_at,exchange_rate_source,local_amount,local_exchange_rate)
+            VALUES (?,?,?,?,?,?,?,'pending',?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (user_id,plan_id,customer_name,user["email"],phone,method,message,now,now,
              quote["country_code"],quote["country_name"],quote["local_currency"],quote["currency_code"],
              quote["base_amount_usd"],quote["amount"],quote["exchange_rate"],
-             quote["exchange_rate_updated_at"] or "",quote["exchange_rate_source"]))
+             quote["exchange_rate_updated_at"] or "",quote["exchange_rate_source"],
+             quote["local_amount"],quote["local_exchange_rate"]))
         request_id = cur.lastrowid
         db.execute("INSERT INTO user_notifications(user_id,title,message,category,created_at) VALUES (?,?,?,?,?)",
-            (user_id,"Subscription request received",f"Your {plan_id.title()} subscription request was received. The PhishGuard owner will contact you with payment instructions.", "subscription",now))
+            (user_id,"Subscription request received",
+             f"Your {plan_id.title()} request for {quote['amount']:,.2f} {quote['currency_code']} (base price {quote['base_amount_usd']:.2f} USD) was received. The PhishGuard owner will contact you with payment instructions.",
+             "subscription",now))
         db.execute("""INSERT INTO admin_inbox_notifications
             (user_id,event_type,title,message,metadata_json,created_at)
             VALUES (?,?,?,?,?,?)""",
@@ -214,7 +255,14 @@ def create_subscription_request():
              json.dumps({
                  "request_id": cur.lastrowid, "plan_id": plan_id,
                  "customer_name": customer_name, "customer_email": user["email"],
-                 "phone_number": phone, "payment_method": method, "message": message
+                 "phone_number": phone, "payment_method": method, "message": message,
+                 "country_code": quote["country_code"], "country_name": quote["country_name"],
+                 "local_currency": quote["local_currency"], "currency_code": quote["currency_code"],
+                 "base_amount_usd": quote["base_amount_usd"], "quoted_amount": quote["amount"],
+                 "exchange_rate": quote["exchange_rate"], "local_amount": quote["local_amount"],
+                 "local_exchange_rate": quote["local_exchange_rate"],
+                 "exchange_rate_updated_at": quote["exchange_rate_updated_at"],
+                 "exchange_rate_source": quote["exchange_rate_source"]
              }), now))
     # The subscription request is the primary action. Do not email the owner
     # automatically; the customer may optionally prepare a separate email later.
@@ -227,6 +275,7 @@ def create_subscription_request():
     return jsonify({
         "success": True,
         "request_id": request_id,
+        "quote": quote,
         "message": "Your request has been sent to the PhishGuard admin. You can optionally prepare an email separately."
     }), 201
 
