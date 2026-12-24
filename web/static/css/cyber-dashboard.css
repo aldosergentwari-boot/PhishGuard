@@ -255,11 +255,3 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  .welcome-banner{border-radius:13px!important}
  .admin-app .top-actions{flex-wrap:wrap}
 }
-
-/* Desktop dashboard scale: comfortable 80%-equivalent sizing without changing browser zoom. */
-@media (min-width: 761px) {
- html { zoom: .8; }
-}
-@media (max-width: 760px) {
- html { zoom: 1; }
-}
