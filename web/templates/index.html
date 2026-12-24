@@ -6,8 +6,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#080d18">
     <title>PhishGuard | Security Operations Center</title>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Cpath%20d='M32%204%208%2013v18c0%2015%2010%2026%2024%2031%2014-5%2024-16%2024-31V13z'%20fill='%23c0392b'/%3E%3Cpath%20d='M22%2032l7%207%2013-15'%20fill='none'%20stroke='%23fff'%20stroke-width='6'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3C/svg%3E">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=13">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%238b7cff'/%3E%3Cstop offset='1' stop-color='%2339c7c5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M32 4 8 13v18c0 15 10 26 24 31 14-5 24-16 24-31V13z' fill='url(%23g)'/%3E%3Cpath d='m20 32 8 8 16-18' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=14">
     <!-- AdSense is loaded dynamically only after server approval and CMP consent. -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/cyber-dashboard.css') }}?v=5">
 </head>
@@ -435,13 +438,13 @@
                         <span class="feature-label">LAYER 02</span>
                         <h3>Local Threat Rules</h3>
                         <p>Heuristic checks identify suspicious URL characteristics, including IP-based hosts, unusual symbols and suspicious keywords.</p>
-                        <div class="feature-footer"><span class="mini-status"></span> Rules available offline</div>
+                        <div class="feature-footer"><span class="mini-status"></span> Rules active</div>
                     </article>
                     <article class="panel intelligence-card">
                         <div class="large-feature-icon red">⚑</div>
                         <span class="feature-label">LAYER 03</span>
                         <h3>Threat Lists</h3>
-                        <p>Local blocklist and allowlist files provide offline domain intelligence. In Online mode (with internet), PhishGuard also compares the URL with the live OpenPhish phishing feed and checks how recently the domain was registered. If API keys are configured in the project .env file, Google Safe Browsing and URLhaus are queried too.</p>
+                        <p>Configured threat lists provide reputation context. PhishGuard can also compare URLs with the live OpenPhish phishing feed and check domain registration age. When API keys are configured, Google Safe Browsing and URLhaus can provide additional checks.</p>
                         <div class="feature-footer"><span class="mini-status"></span> Local lists enabled</div>
                     </article>
                 </div>
@@ -455,7 +458,7 @@
                         <div class="flow-arrow">→</div>
                         <div class="architecture-node"><span>03</span><strong>ML + Rules</strong><small>Hybrid assessment</small></div>
                         <div class="flow-arrow">→</div>
-                        <div class="architecture-node"><span>04</span><strong>Final Result</strong><small>Local scan history</small></div>
+                        <div class="architecture-node"><span>04</span><strong>Final Result</strong><small>Recorded scan history</small></div>
                     </div>
                 </div>
 
@@ -643,7 +646,7 @@
                     <div>
                         <div class="eyebrow">AI-POWERED CYBERSECURITY PLATFORM</div>
                         <h2>PhishGuard<span class="brand-dot">.</span></h2>
-                        <p>PhishGuard helps users assess suspicious website links before opening them. It combines a locally available machine-learning model, defensive URL rules and optional online threat-intelligence checks in an offline-first security workflow.</p>
+                        <p>PhishGuard helps users assess suspicious website links before opening them. It combines machine-learning detection, defensive URL rules and configured online threat-intelligence checks.</p>
                         <span class="version-tag">VERSION 1.0.0</span>
                     </div>
                 </div>
@@ -653,7 +656,7 @@
                     <article class="about-feature-card"><span class="about-feature-icon">⌕</span><div><h3>URL security scanning</h3><p>Submit a website URL for analysis and receive a clear <strong>Legitimate</strong> or <strong>Phishing</strong> assessment, together with a risk score and model confidence where available.</p></div></article>
                     <article class="about-feature-card"><span class="about-feature-icon">✳</span><div><h3>Machine-learning detection</h3><p>A trained classification model examines URL patterns and extracted characteristics that can help distinguish suspicious links from ordinary website addresses.</p></div></article>
                     <article class="about-feature-card"><span class="about-feature-icon">⌘</span><div><h3>Layered security checks</h3><p>Local detection rules add defensive checks such as known blocked indicators, trusted allowlist handling and suspicious address patterns alongside the model assessment.</p></div></article>
-                    <article class="about-feature-card"><span class="about-feature-icon">◉</span><div><h3>Offline-first protection</h3><p>The local model and available rules can perform scans without requiring a live threat-intelligence connection. This helps keep the core detection workflow available when internet access is limited.</p></div></article>
+                    <article class="about-feature-card"><span class="about-feature-icon">◉</span><div><h3>Threat intelligence</h3><p>Configured threat-intelligence sources add reputation context and help identify suspicious domains and URLs during analysis.</p></div></article>
                     <article class="about-feature-card"><span class="about-feature-icon">⇄</span><div><h3>Optional online intelligence</h3><p>When Online Mode and provider configuration are available, PhishGuard can use external threat-intelligence lookups to add current context to a URL assessment.</p></div></article>
                     <article class="about-feature-card"><span class="about-feature-icon">▤</span><div><h3>Scan history and review</h3><p>Review previous scan records in the dashboard, revisit available analysis details and keep track of security checks performed in your account.</p></div></article>
                     <article class="about-feature-card"><span class="about-feature-icon">◌</span><div><h3>Personal account</h3><p>Manage your account details, choose a username and profile picture, and access account-specific dashboard information.</p></div></article>
@@ -670,7 +673,7 @@
 
                 <div class="about-security-note panel">
                     <h3>Privacy and security approach</h3>
-                    <p>PhishGuard is designed around an offline-first workflow. Local scans use the detection resources available on the device or server. External lookups are optional and depend on Online Mode and the configuration of supported providers. Avoid submitting private or confidential URLs unless you understand how any enabled external provider may process lookup requests.</p>
+                    <p>PhishGuard relies on its online service and the threat-intelligence providers configured for the platform. Submitted URLs or domain information may be processed by enabled providers to perform reputation checks. Avoid submitting private or confidential URLs unless you understand how those providers may process lookup requests.</p>
                 </div>
                 <div class="panel disclaimer-panel">
                     <h3>Important security disclaimer</h3>
@@ -686,7 +689,6 @@
                     <a href="/security-disclaimer">Security Disclaimer</a>
                     <button type="button" id="manageAdConsent" class="footer-preference-link">Advertising preferences</button>
                 </span>
-                <span><span class="status-indicator"></span> Offline scans are processed locally; online lookups run only when enabled</span>
             </footer>
         </div>
     </main>
