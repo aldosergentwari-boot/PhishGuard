@@ -133,7 +133,7 @@ class HistoryService:
                 result.get("final_prediction"),
                 result.get("final_risk_score", 0),
                 ml_result.get("confidence"),
-                result.get("detection_mode", "OFFLINE"),
+                result.get("detection_mode") or "ONLINE",
                 json.dumps(result.get("decision_sources", [])),
                 json.dumps(indicators),
                 scanned_at
