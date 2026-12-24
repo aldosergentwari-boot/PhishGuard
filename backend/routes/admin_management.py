@@ -439,7 +439,7 @@ def management_analytics():
                FROM scan_history
                WHERE scanned_at >= ?
                GROUP BY substr(scanned_at, 1, 10) ORDER BY scan_day""",
-            ((now - timedelta(days=6)).isoformat(),),
+            ((now - timedelta(days=6)).replace(hour=0, minute=0, second=0, microsecond=0).isoformat(),),
         ).fetchall()
     scan_counts = {
         str(row["scan_day"]): {
