@@ -63,7 +63,9 @@
           '<td><strong>'+esc(r.customer_name)+'</strong><small>'+esc(r.customer_email)+'</small><small>Account #'+esc(r.user_id)+' · Current: '+esc(r.current_plan)+'</small></td>'+
           '<td><strong>'+esc(r.plan_id.toUpperCase())+'</strong><small>'+money(r.base_amount_usd,"USD")+' USD '+(r.plan_id==="pro"?"/ month":"/ 7 months")+'</small><small>Requested: <strong>'+money(r.quoted_amount,r.currency_code||"USD")+'</strong></small><small>Local equivalent: '+(Number(r.local_amount)>0?money(r.local_amount,r.local_currency||"USD"):"Unavailable")+'</small><small>'+esc(r.country_name||"—")+' · '+esc(r.currency_code||"USD")+'</small><small>1 USD = '+(Number(r.local_exchange_rate)>0?Number(r.local_exchange_rate).toLocaleString(undefined,{maximumFractionDigits:6}):"Unavailable")+' '+esc(r.local_currency||"USD")+'</small></td>'+
           '<td>'+esc(r.phone_number)+'</td><td>'+esc(r.payment_method.replaceAll("_"," "))+'</td>'+
-          '<td>'+esc(r.message||"—")+'</td><td>'+esc(r.status)+'</td><td>'+actions+'</td></tr>';
+          '<td>'+esc(r.message||"—")+
+          (r.payment_proof_reference?'<small><strong>Payment reference:</strong> '+esc(r.payment_proof_reference)+'</small><small>'+esc(r.payment_proof_note||"")+'</small><small>Submitted: '+date(r.proof_submitted_at)+'</small>':'<small>Payment proof: not submitted</small>')+
+          '</td><td>'+esc(r.status)+'</td><td>'+actions+'</td></tr>';
       }).join(""):'<tr><td colspan="8" class="empty">No subscription requests in this status.</td></tr>';
       $("subscriptionRequestsFeedback").textContent="Showing "+d.requests.length+" of "+d.total+" requests.";
     }catch(error){
@@ -71,6 +73,35 @@
     }
   }
   window.loadSubscriptionRequests=load;
+
+  let instructionRequest = null;
+  function closeInstructions(){ $("paymentInstructionsModal").style.display="none"; instructionRequest=null; }
+  function openInstructions(r){
+    instructionRequest=r;
+    const methods={mtn_momo:"MTN Mobile Money",airtel_money:"Airtel Money",bank_transfer:"Bank transfer",card:"Card payment",international:"International payment",other:"Other agreed method"};
+    $("paymentInstructionsRecipient").textContent=r.customer_name+" · "+r.customer_email+" · Request #"+r.id+" · "+(methods[r.payment_method]||r.payment_method);
+    $("paymentInstructionsText").value="";
+    $("paymentInstructionsFeedback").textContent="Enter the exact payment destination and steps for the selected method. No payment gateway is used.";
+    $("paymentInstructionsModal").style.display="grid";
+  }
+  $("closePaymentInstructions")?.addEventListener("click",closeInstructions);
+  $("paymentInstructionsModal")?.addEventListener("click",e=>{if(e.target.id==="paymentInstructionsModal")closeInstructions();});
+  $("paymentInstructionsForm")?.addEventListener("submit",async e=>{
+    e.preventDefault();if(!instructionRequest)return;
+    const button=$("sendPaymentInstructions"),feedback=$("paymentInstructionsFeedback");
+    button.disabled=true;feedback.textContent="Sending payment instructions…";
+    try{
+      await api("/api/admin/management/subscription-requests/"+instructionRequest.id+"/instructions",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({instructions:$("paymentInstructionsText").value.trim()})
+      });
+      feedback.textContent="Payment instructions sent. The customer has received an in-app notification.";
+      await load();
+      window.setTimeout(closeInstructions,900);
+    }catch(error){feedback.textContent=error.message;}
+    finally{button.disabled=false;}
+  });
+
   $("closeCustomerEmail")?.addEventListener("click",closeComposer);
   $("customerEmailModal")?.addEventListener("click",e=>{if(e.target.id==="customerEmailModal")closeComposer();});
   $("customerEmailForm")?.addEventListener("submit",async e=>{
