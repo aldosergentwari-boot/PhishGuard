@@ -38,6 +38,9 @@ def _ensure_tables(db):
         created_at TEXT NOT NULL
     )""")
     db.execute("CREATE INDEX IF NOT EXISTS idx_user_notifications_user ON user_notifications(user_id, created_at DESC)")
+    notification_columns = {row["name"] for row in db.execute("PRAGMA table_info(user_notifications)").fetchall()}
+    if "action_url" not in notification_columns:
+        db.execute("ALTER TABLE user_notifications ADD COLUMN action_url TEXT NOT NULL DEFAULT ''")
     db.execute("""CREATE TABLE IF NOT EXISTS admin_inbox_notifications (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
@@ -565,7 +568,7 @@ def account_notifications():
     with auth_service.connection() as db:
         _ensure_tables(db)
         rows = db.execute(
-            """SELECT id,title,message,category,read_at,created_at
+            """SELECT id,title,message,category,read_at,created_at,action_url
                FROM user_notifications WHERE user_id=? ORDER BY id DESC LIMIT 100""",
             (user_id,),
         ).fetchall()
@@ -790,12 +793,12 @@ def send_subscription_payment_instructions(request_id):
             (instructions.strip(), stamp, request_id),
         )
         db.execute(
-            """INSERT INTO user_notifications(user_id,title,message,category,created_at)
-               VALUES (?,?,?,?,?)""",
+            """INSERT INTO user_notifications(user_id,title,message,category,created_at,action_url)
+               VALUES (?,?,?,?,?,?)""",
             (row["user_id"], "Payment instructions are ready",
              "PhishGuard has sent your payment instructions for subscription request #" +
-             str(request_id) + ". Open this notification's payment instructions link to review them and submit your payment reference.",
-             "payment", stamp),
+             str(request_id) + ". Open the payment instructions to review them and submit your payment reference.",
+             "payment", stamp, "/subscription/request/" + str(request_id) + "/payment"),
         )
         db.execute(
             """INSERT INTO admin_inbox_notifications
