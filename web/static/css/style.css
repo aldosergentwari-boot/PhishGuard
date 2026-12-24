@@ -1049,3 +1049,11 @@ html,body{max-width:100%;overflow-x:clip}
 .account-notification-footer time,.notification-read-label{font-size:11px;color:var(--muted,#91a0b8)}
 .notification-read-label{letter-spacing:.04em}
 @media(max-width:560px){.account-notifications-shortcut{align-items:flex-start;flex-direction:column}.notification-page-actions{width:100%}.notification-page-actions button{flex:1}.notification-centre-panel{padding:13px}.notification-centre-summary{flex-direction:column;gap:5px}}
+
+/* Consistent desktop scale across PhishGuard pages; mobile remains native size. */
+@media (min-width: 761px) {
+    html { zoom: .8; }
+}
+@media (max-width: 760px) {
+    html { zoom: 1; }
+}
