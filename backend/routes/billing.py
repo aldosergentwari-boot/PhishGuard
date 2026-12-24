@@ -9,7 +9,7 @@ from backend.database.auth_service import auth_service
 from backend.services.plan_service import (
     PLANS, PLAN_LIMITS, get_account_plan, get_usage
 )
-from backend.services.user_identity import get_current_user_id
+from backend.services.user_identity import get_current_user_id\nfrom backend.services.currency_service import get_currency_options, build_subscription_quote
 
 billing_bp = Blueprint("billing", __name__)
 
@@ -113,6 +113,22 @@ def _ensure_subscription_request_table(db):
         reviewed_at TEXT,
         reviewed_by INTEGER REFERENCES users(id)
     )""")
+    # Safe additive migration for existing SQLite and PostgreSQL databases.
+    existing_columns = {row["name"] for row in db.execute("PRAGMA table_info(subscription_requests)").fetchall()}
+    additions = {
+        "country_code": "TEXT NOT NULL DEFAULT 'US'",
+        "country_name": "TEXT NOT NULL DEFAULT 'United States'",
+        "local_currency": "TEXT NOT NULL DEFAULT 'USD'",
+        "currency_code": "TEXT NOT NULL DEFAULT 'USD'",
+        "base_amount_usd": "REAL NOT NULL DEFAULT 0",
+        "quoted_amount": "REAL NOT NULL DEFAULT 0",
+        "exchange_rate": "REAL NOT NULL DEFAULT 1",
+        "exchange_rate_updated_at": "TEXT NOT NULL DEFAULT ''",
+        "exchange_rate_source": "TEXT NOT NULL DEFAULT ''",
+    }
+    for column, definition in additions.items():
+        if column not in existing_columns:
+            db.execute(f"ALTER TABLE subscription_requests ADD COLUMN {column} {definition}")
     db.execute("CREATE INDEX IF NOT EXISTS idx_subscription_requests_status ON subscription_requests(status,created_at DESC)")
     db.execute("CREATE INDEX IF NOT EXISTS idx_subscription_requests_user ON subscription_requests(user_id,created_at DESC)")
     db.execute("""CREATE TABLE IF NOT EXISTS user_notifications (
@@ -178,9 +194,14 @@ def create_subscription_request():
         if pending:
             return jsonify({"success": False, "error": "You already have a pending subscription request. Please wait for the owner to respond.", "request_id": pending["id"]}), 409
         cur = db.execute("""INSERT INTO subscription_requests
-            (user_id,plan_id,customer_name,customer_email,phone_number,payment_method,message,status,created_at,updated_at)
-            VALUES (?,?,?,?,?,?,?,'pending',?,?)""",
-            (user_id,plan_id,customer_name,user["email"],phone,method,message,now,now))
+            (user_id,plan_id,customer_name,customer_email,phone_number,payment_method,message,status,created_at,updated_at,
+             country_code,country_name,local_currency,currency_code,base_amount_usd,quoted_amount,exchange_rate,
+             exchange_rate_updated_at,exchange_rate_source)
+            VALUES (?,?,?,?,?,?,?,'pending',?,?,?,?,?,?,?,?,?,?,?)""",
+            (user_id,plan_id,customer_name,user["email"],phone,method,message,now,now,
+             quote["country_code"],quote["country_name"],quote["local_currency"],quote["currency_code"],
+             quote["base_amount_usd"],quote["amount"],quote["exchange_rate"],
+             quote["exchange_rate_updated_at"] or "",quote["exchange_rate_source"]))
         request_id = cur.lastrowid
         db.execute("INSERT INTO user_notifications(user_id,title,message,category,created_at) VALUES (?,?,?,?,?)",
             (user_id,"Subscription request received",f"Your {plan_id.title()} subscription request was received. The PhishGuard owner will contact you with payment instructions.", "subscription",now))
@@ -229,7 +250,8 @@ def subscription_request_email_page(request_id):
     details = dict(row)
     owner_email = os.getenv("PHISHGUARD_OWNER_EMAIL", "").strip()
     plan = "Pro" if details["plan_id"] == "pro" else "Business"
-    price = "$4.99 per month" if details["plan_id"] == "pro" else "$19.99 for 7 months"
+    interval = "per month" if details["plan_id"] == "pro" else "for 7 months"
+    price = f'${details["base_amount_usd"]:.2f} USD {interval} / {details["quoted_amount"]:,.2f} {details["currency_code"]}'
     body = (
         "Dear PhishGuard Owner,\n\n"
         "I hope this message finds you well.\n\n"
