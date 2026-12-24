@@ -100,10 +100,11 @@
     $("advAudit").innerHTML=d.events.length?d.events.map(a=>'<tr><td>'+dt(a.created_at)+'</td><td>'+esc(a.actor_email)+'</td><td>'+esc(a.action)+'</td><td>'+esc(a.target_type)+' #'+esc(a.target_id)+'</td><td>'+esc(a.details)+'</td></tr>').join(""):'<tr><td colspan="5" class="empty">No administrative actions recorded yet.</td></tr>';
   }
 
-  async function adminInbox(){
+  async function adminInbox(refreshOnly=false){
     const d=await api("/api/admin/management/inbox?limit=100");
     const badge=$("adminInboxBadge");
     if(badge){badge.textContent=String(d.unread_count||0);badge.hidden=!(d.unread_count>0);badge.classList.toggle("off",!(d.unread_count>0));}
+    if(refreshOnly)return;
     const target=$("adminInboxList");
     if(!target)return;
     target.innerHTML=d.notifications.length?d.notifications.map(n=>{
@@ -215,4 +216,5 @@
     if(e.target.id==="adminInboxRefresh")adminInbox().catch(x=>alert(x.message));
   });
   csrf().then(()=>Promise.allSettled([users(),payments(),analytics(),subscriptions(),audit(),adminInbox()])).catch(e=>console.warn(e.message));
+  window.setInterval(()=>{if(!document.hidden)adminInbox(true).catch(()=>{});},60000);
 })();
