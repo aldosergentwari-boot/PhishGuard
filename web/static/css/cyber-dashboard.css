@@ -255,3 +255,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  .welcome-banner{border-radius:13px!important}
  .admin-app .top-actions{flex-wrap:wrap}
 }
+
+/* Threat Analysis chart: make detected threats visually distinct and keep zero days empty. */
+#overviewThreatTrend .cyber-trend-track span{background:linear-gradient(180deg,#ff8794,#b42336);box-shadow:0 0 12px rgba(239,102,120,.24)}
+#overviewThreatTrend .cyber-trend-value{color:#ff9aa6}
+#overviewThreatTrend .cyber-trend-track span[style*="height:0%"]{min-height:0}
