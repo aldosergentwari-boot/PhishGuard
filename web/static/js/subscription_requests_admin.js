@@ -55,7 +55,8 @@
       const badge=$("subscriptionRequestBadge");
       if(badge){badge.textContent=String(d.pending_count||0);badge.hidden=!d.pending_count;}
       body.innerHTML=d.requests.length?d.requests.map(r=>{
-        const actions='<button class="btn" data-request-contact="'+r.id+'">Reply by email</button> '+
+        const actions=(r.status==="pending" ? '<button class="btn" data-request-instructions="'+r.id+'">Send payment instructions</button> ' : '')+
+          '<button class="btn" data-request-contact="'+r.id+'">Reply by email</button> '+
           (r.status==="pending"
             ? '<button class="btn primary" data-request-approve="'+r.id+'">Approve & activate</button> <button class="btn" data-request-reject="'+r.id+'">Reject</button>'
             : '<span class="muted">Reviewed '+date(r.reviewed_at)+'</span>');
@@ -131,11 +132,16 @@
   document.addEventListener("click",async event=>{
     const target=event.target;
     if(target.id==="subscriptionRequestsRefresh"||target.id==="subscriptionRequestFilter"){await load();return;}
+    const instructions=target.closest("[data-request-instructions]");
     const contact=target.closest("[data-request-contact]");
     const approve=target.closest("[data-request-approve]");
     const reject=target.closest("[data-request-reject]");
     try{
-      if(contact){
+      if(instructions){
+        const all=await api("/api/admin/management/subscription-requests?status=&limit=100");
+        const selected=all.requests.find(item=>Number(item.id)===Number(instructions.dataset.requestInstructions));
+        if(selected)openInstructions(selected);
+      }else if(contact){
         const id=Number(contact.dataset.requestContact);
         const row=await api("/api/admin/management/subscription-requests?status=&limit=100");
         const request=row.requests.find(item=>Number(item.id)===id);
