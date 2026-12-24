@@ -169,6 +169,9 @@ def _ensure_subscription_request_table(db):
         read_at TEXT,
         created_at TEXT NOT NULL
     )""")
+    notification_columns = {row["name"] for row in db.execute("PRAGMA table_info(user_notifications)").fetchall()}
+    if "action_url" not in notification_columns:
+        db.execute("ALTER TABLE user_notifications ADD COLUMN action_url TEXT NOT NULL DEFAULT ''")
     db.execute("""CREATE TABLE IF NOT EXISTS admin_inbox_notifications (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
@@ -246,10 +249,10 @@ def create_subscription_request():
              quote["exchange_rate_updated_at"] or "",quote["exchange_rate_source"],
              (quote["local_amount"] or 0),(quote["local_exchange_rate"] or 0)))
         request_id = cur.lastrowid
-        db.execute("INSERT INTO user_notifications(user_id,title,message,category,created_at) VALUES (?,?,?,?,?)",
+        db.execute("INSERT INTO user_notifications(user_id,title,message,category,created_at,action_url) VALUES (?,?,?,?,?,?)",
             (user_id,"Subscription request received",
              f"Your {plan_id.title()} request for {quote['amount']:,.2f} {quote['currency_code']} (base price {quote['base_amount_usd']:.2f} USD) was received. The PhishGuard owner will contact you with payment instructions.",
-             "subscription",now))
+             "subscription",now,""))
         db.execute("""INSERT INTO admin_inbox_notifications
             (user_id,event_type,title,message,metadata_json,created_at)
             VALUES (?,?,?,?,?,?)""",
