@@ -38,12 +38,37 @@
     <div class="request-plan">
       <div class="eyebrow">YOUR SELECTED PLAN</div>
       <strong>{{ 'Pro' if selected_plan == 'pro' else 'Business' }}</strong>
-      <div>{{ '$4.99 / month' if selected_plan == 'pro' else '$19.99 / 7 months' }}</div>
+      <div>${{ '%.2f'|format(selected_price) }} USD / {{ billing_interval }}</div>
+      <small>USD is the base price. Your local-currency equivalent will be calculated using the latest available exchange rate.</small>
     </div>
     <form id="subscriptionRequestForm" class="request-form">
       <input type="hidden" id="selectedPlan" value="{{ selected_plan }}">
       <div><label for="customerName">FULL NAME</label><input id="customerName" name="customer_name" required minlength="2" maxlength="80" autocomplete="name" placeholder="Your full name"></div>
       <div><label for="phoneNumber">PHONE NUMBER (INTERNATIONAL FORMAT)</label><input id="phoneNumber" name="phone_number" type="tel" required minlength="7" maxlength="24" autocomplete="tel" inputmode="tel" placeholder="+1 202 555 0123" aria-describedby="phoneNumberHelp"><small id="phoneNumberHelp">Include your country calling code, for example +1, +44, or +250. PhishGuard accepts customers worldwide.</small></div>
+      <div>
+        <label for="countryCode">COUNTRY / REGION</label>
+        <select id="countryCode" name="country_code" required disabled>
+          <option value="">Loading countries…</option>
+        </select>
+        <small>Your country determines the default local currency.</small>
+      </div>
+      <div>
+        <label for="currencyCode">DISPLAY / PAYMENT CURRENCY</label>
+        <select id="currencyCode" name="currency_code" required disabled>
+          <option value="">Choose a country first</option>
+        </select>
+        <small>You can use your local currency or USD.</small>
+      </div>
+      <div class="wide request-plan" id="currencyQuote" aria-live="polite">
+        <div class="eyebrow">SUBSCRIPTION PRICE</div>
+        <p id="quoteStatus">Choose your country to calculate the local-currency equivalent.</p>
+        <div id="quoteValues" hidden>
+          <strong id="quoteUsd"></strong>
+          <p id="quoteLocal"></p>
+          <small id="quoteRate"></small>
+          <p id="quotePayable"></p>
+        </div>
+      </div>
       <div><label for="paymentMethod">PREFERRED PAYMENT METHOD</label><select id="paymentMethod" name="payment_method" required><option value="">Choose a method</option><option value="mtn_momo">MTN Mobile Money</option><option value="airtel_money">Airtel Money</option><option value="bank_transfer">Bank transfer</option><option value="other">Other / discuss with owner</option></select></div>
       <div><label for="message">MESSAGE (OPTIONAL)</label><textarea id="message" name="message" rows="3" maxlength="1000" placeholder="Any details that will help us contact you"></textarea></div>
       <div class="wide"><p id="accountNotice">Checking your PhishGuard account…</p></div>
@@ -53,6 +78,6 @@
     <p class="safety-note">Never send your Mobile Money PIN, bank password, OTP, or account password. PhishGuard will never ask for them.</p>
     <div class="request-actions"><a href="/">Return to PhishGuard</a></div>
   </main>
-  <script src="{{ url_for('static', filename='js/subscription_request.js') }}?v=3"></script>
+  <script src="{{ url_for('static', filename='js/subscription_request.js') }}?v=4"></script>
 </body>
 </html>
