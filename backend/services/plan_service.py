@@ -21,11 +21,11 @@ PLANS = {
         "features": ["URL scanning with a risk score and security indicators", "Up to 50 visible scan-history records", "Ads may be shown when the publisher is approved"]
     },
     "pro": {
-        "name": "Pro", "price_usd": 4.99, "billing_interval_months": 1,
+        "name": "Pro", "price_usd": 7.45, "billing_interval_months": 1,
         "features": ["Up to 2,000 scans per month", "CSV scan-history export", "Up to 2,000 visible scan-history records", "Ad-free dashboard"]
     },
     "business": {
-        "name": "Business", "price_usd": 19.99, "billing_interval_months": 7,
+        "name": "Business", "price_usd": 24.45, "billing_interval_months": 7,
         "features": ["Up to 10,000 scans per month", "CSV scan-history export", "Up to 10,000 visible scan-history records", "Ad-free dashboard"]
     },
 }
