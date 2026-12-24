@@ -2018,6 +2018,8 @@ function renderUserProfile(user) {
             topAvatar.classList.remove('has-profile-image');
         }
         topAvatar.setAttribute('aria-label', username ? 'Open profile menu for @' + username : 'Open profile menu');
+        const logoutAction = $('profileMenuLogout');
+        if (logoutAction) logoutAction.hidden = !state.authenticated;
     }
     if (!userProfileImageChanged) userProfileImageDraft = image || null;
 }
@@ -2117,6 +2119,7 @@ async function loadAccount() {
         signedOut.hidden = state.authenticated;
         signedIn.hidden = !state.authenticated;
         if (!state.authenticated) {
+            renderUserProfile(null);
             const resetToken = new URLSearchParams(window.location.hash.slice(1)).get('reset_token');
             setAuthMode(resetToken ? 'reset' : 'login');
             return;
@@ -2474,7 +2477,7 @@ async function signOutAccount() {
         if (button) {
             button.disabled = false;
             button.removeAttribute('aria-busy');
-            button.textContent = 'Sign out';
+            button.textContent = 'Log Out';
         }
     }
 }
