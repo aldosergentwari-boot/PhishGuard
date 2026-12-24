@@ -1551,7 +1551,34 @@ function bindEvents() {
     $('passwordResetRequestForm')?.addEventListener('submit', requestPasswordReset);
     $('passwordResetConfirmForm')?.addEventListener('submit', confirmPasswordReset);
     $('resendVerification')?.addEventListener('click', resendVerificationEmail);
-    $('accountLogout')?.addEventListener('click', signOutAccount);
+    $('profileMenuLogout')?.addEventListener('click', signOutAccount);
+    $('profileAccount')?.addEventListener('click', event => {
+        event.stopPropagation();
+        const menu = $('profileDropdown');
+        if (!menu) return;
+        const opening = menu.hidden;
+        menu.hidden = !opening;
+        $('profileAccount')?.setAttribute('aria-expanded', String(opening));
+    });
+    $('profileMenuAccount')?.addEventListener('click', () => {
+        $('profileDropdown').hidden = true;
+        $('profileAccount')?.setAttribute('aria-expanded', 'false');
+        goToPage('account');
+    });
+    document.addEventListener('click', event => {
+        if (!event.target.closest('.profile-menu-wrap')) {
+            const menu = $('profileDropdown');
+            if (menu) menu.hidden = true;
+            $('profileAccount')?.setAttribute('aria-expanded', 'false');
+        }
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+            const menu = $('profileDropdown');
+            if (menu) menu.hidden = true;
+            $('profileAccount')?.setAttribute('aria-expanded', 'false');
+        }
+    });
     $('accountViewPlans')?.addEventListener('click', () => goToPage('pricing'));
     $('refreshAccountNotifications')?.addEventListener('click', loadAccountNotifications);
     $('markAllNotificationsRead')?.addEventListener('click', markAllNotificationsRead);
@@ -1973,6 +2000,25 @@ function renderUserProfile(user) {
             holder.appendChild(fallback);
         }
     }
+    const topAvatar = $('profileAccount');
+    if (topAvatar) {
+        topAvatar.replaceChildren();
+        if (image) {
+            const avatarImage = document.createElement('img');
+            avatarImage.src = image;
+            avatarImage.alt = '';
+            avatarImage.loading = 'lazy';
+            topAvatar.appendChild(avatarImage);
+            topAvatar.classList.add('has-profile-image');
+        } else {
+            const fallback = document.createElement('span');
+            fallback.className = 'profile-avatar-fallback';
+            fallback.textContent = (username || user?.email || '').replace(/^@/, '').slice(0, 2).toUpperCase() || 'PG';
+            topAvatar.appendChild(fallback);
+            topAvatar.classList.remove('has-profile-image');
+        }
+        topAvatar.setAttribute('aria-label', username ? 'Open profile menu for @' + username : 'Open profile menu');
+    }
     if (!userProfileImageChanged) userProfileImageDraft = image || null;
 }
 
@@ -2390,7 +2436,7 @@ async function signOutAccount() {
     // Ignore rapid repeated clicks while the first logout request is running.
     if (signOutInProgress) return;
 
-    const button = $('accountLogout');
+    const button = $('profileMenuLogout');
     signOutInProgress = true;
     if (button) {
         button.disabled = true;
