@@ -319,26 +319,25 @@ function riskMarkup(record) {
    5. OVERVIEW - FIXED VERSION
 ========================================= */
 
-// Get overview data from the backend
+// Load the recent overview plus the complete history window allowed by the
+// user's plan. The trend chart needs more than the ten rows shown in the table.
 async function getOverviewData() {
-    const response = await fetch('/api/history?limit=10&offset=0', {
-    method: 'GET',
-    credentials: 'same-origin',
-    headers: { 'Accept': 'application/json' },
-    cache: 'no-store'
-    });
+    const fetchPage = async (limit, offset) => {
+        const response = await fetch(`/api/history?limit=${limit}&offset=${offset}`, {
+            method: 'GET',
+            credentials: 'same-origin',
+            headers: { 'Accept': 'application/json' },
+            cache: 'no-store'
+        });
+        if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
+        const result = await response.json();
+        if (result.success === false) {
+            throw new Error(result.message || result.error || 'Unable to load overview data.');
+        }
+        return result.data ?? result;
+    };
 
-    if (!response.ok) {
-        throw new Error(`HTTP Error: ${response.status}`);
-    }
-
-    const result = await response.json();
-
-    if (result.success === false) {
-        throw new Error(result.message || result.error || 'Unable to load overview data.');
-    }
-
-    const data = result.data ?? result;
+    const data = await fetchPage(10, 0);
     const records = Array.isArray(data.scans)
         ? data.scans
         : Array.isArray(data.history)
@@ -346,31 +345,25 @@ async function getOverviewData() {
             : Array.isArray(data.records)
                 ? data.records
                 : [];
-
     const summary = data.summary ?? {};
-
     const total = Number(summary.total ?? data.total ?? records.length);
+    const phishing = Number(summary.phishing ?? records.filter(isPhishing).length);
+    const suspicious = Number(summary.suspicious ?? records.filter(isSuspicious).length);
+    const legitimate = Number(summary.legitimate ??
+        records.filter(record => getPrediction(record) === 'LEGITIMATE').length);
 
-    const phishing = Number(
-        summary.phishing ?? records.filter(isPhishing).length
-    );
+    const chartRecords = [...records];
+    const visibleTotal = Math.max(records.length, Number(data.total) || 0);
+    for (let offset = records.length; offset < visibleTotal; offset += 100) {
+        const page = await fetchPage(100, offset);
+        const pageRecords = Array.isArray(page.scans) ? page.scans
+            : Array.isArray(page.history) ? page.history
+                : Array.isArray(page.records) ? page.records : [];
+        if (!pageRecords.length) break;
+        chartRecords.push(...pageRecords);
+    }
 
-    const suspicious = Number(
-        summary.suspicious ?? records.filter(isSuspicious).length
-    );
-
-    const legitimate = Number(
-        summary.legitimate ??
-        records.filter(record => getPrediction(record) === 'LEGITIMATE').length
-    );
-
-    return {
-        records,
-        total,
-        phishing,
-        suspicious,
-        legitimate
-    };
+    return { records, chartRecords, total, phishing, suspicious, legitimate };
 }
 
 // Update the four statistic cards
@@ -420,7 +413,6 @@ function updateOverviewCards(data) {
 
 
     updateOverviewDonut(data);
-    renderOverviewInsights(data.records);
 }
 
 function renderOverviewInsights(records) {
@@ -429,10 +421,12 @@ function renderOverviewInsights(records) {
     const levelNode = $('overviewRiskLevel');
     const sampleNode = $('overviewRiskSample');
     const trend = $('overviewThreatTrend');
-    const scored = (Array.isArray(records) ? records : []).map(record => {
+    const rows = Array.isArray(records) ? records : [];
+    const scored = rows.map(record => {
         const raw = record?.final_risk_score ?? record?.risk_score ?? record?.ml_result?.risk_score;
         return raw === null || raw === undefined || raw === '' ? null : Number(raw);
     }).filter(value => Number.isFinite(value) && value >= 0 && value <= 100);
+
     if (gauge && averageNode) {
         if (!scored.length) {
             averageNode.textContent = '—';
@@ -440,31 +434,38 @@ function renderOverviewInsights(records) {
             if (levelNode) levelNode.textContent = 'No risk scores available';
         } else {
             const average = scored.reduce((sum, value) => sum + value, 0) / scored.length;
-            averageNode.textContent = Math.round(average);
+            averageNode.textContent = average.toFixed(1);
             gauge.style.setProperty('--risk-angle', (average * 3.6) + 'deg');
-            const level = average >= 70 ? 'HIGH RISK' : average >= 35 ? 'MEDIUM RISK' : 'LOW RISK';
-            if (levelNode) levelNode.textContent = level;
+            if (levelNode) levelNode.textContent = average >= 70 ? 'HIGH RISK' : average >= 35 ? 'MEDIUM RISK' : 'LOW RISK';
         }
     }
     if (sampleNode) sampleNode.textContent = scored.length + ' scored record' + (scored.length === 1 ? '' : 's') + ' loaded';
     if (!trend) return;
+
     const today = new Date();
-    const days = Array.from({length:7}, (_, index) => {
+    const days = Array.from({length: 7}, (_, index) => {
         const day = new Date(today);
-        day.setHours(0,0,0,0);
-        day.setDate(day.getDate() - (6-index));
+        day.setHours(0, 0, 0, 0);
+        day.setDate(day.getDate() - (6 - index));
         return day;
     });
     const counts = days.map(day => {
         const key = day.toDateString();
-        return (Array.isArray(records) ? records : []).filter(record => {
+        return rows.filter(record => {
+            if (!isPhishing(record) && !isSuspicious(record)) return false;
             const raw = record?.scanned_at ?? record?.created_at;
             const date = raw ? new Date(raw) : null;
             return date && !Number.isNaN(date.getTime()) && date.toDateString() === key;
         }).length;
     });
-    const max = Math.max(1, Number(state.scanLimit) || 10);
-    trend.innerHTML = days.map((day,index) => { const height = counts[index] > 0 ? Math.max(2, Math.min(100, counts[index] / max * 100)) : 2; return '<div class="cyber-trend-column"><div class="cyber-trend-value">'+counts[index]+'</div><div class="cyber-trend-track"><span style="height:'+height+'%"></span></div><small>'+day.toLocaleDateString(undefined,{weekday:'short'})+'</small></div>'; }).join('');
+    const maxCount = Math.max(1, ...counts);
+    trend.innerHTML = days.map((day, index) => {
+        const height = counts[index] > 0 ? Math.max(3, counts[index] / maxCount * 100) : 0;
+        return '<div class="cyber-trend-column" title="' + counts[index] + ' threat(s) detected">' +
+            '<div class="cyber-trend-value">' + counts[index] + '</div>' +
+            '<div class="cyber-trend-track"><span style="height:' + height + '%"></span></div>' +
+            '<small>' + day.toLocaleDateString(undefined, {weekday: 'short'}) + '</small></div>';
+    }).join('');
 }
 
 
@@ -590,6 +591,7 @@ async function loadOverview(silent = false) {
             state.lastSecurityEventId = newestId;
         }
         updateOverviewCards(data);
+        renderOverviewInsights(data.chartRecords || data.records);
         renderRecentScans(data.records);
     } catch (error) {
         console.error('[PhishGuard] Overview error:', error);
