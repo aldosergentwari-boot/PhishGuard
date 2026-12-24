@@ -103,7 +103,7 @@ def test_payment_verification_rejects_amount_or_currency_mismatch(client, monkey
         db.execute(
             """INSERT INTO payment_transactions
             (user_id,plan_id,tx_ref,amount,currency,payment_method,status,created_at,updated_at)
-            VALUES (1,'pro','known-ref',4.99,'USD','card','pending','now','now')"""
+            VALUES (1,'pro','known-ref',7.45,'USD','card','pending','now','now')"""
         )
     monkeypatch.setattr(service, "_provider_request", lambda *args, **kwargs: {
         "id": 456, "tx_ref": "known-ref", "status": "successful",
@@ -121,11 +121,11 @@ def test_valid_verified_payment_activates_subscription_once(client, monkeypatch)
         db.execute(
             """INSERT INTO payment_transactions
             (user_id,plan_id,tx_ref,amount,currency,payment_method,status,created_at,updated_at)
-            VALUES (1,'pro','verified-ref',4.99,'USD','card','pending','now','now')"""
+            VALUES (1,'pro','verified-ref',7.45,'USD','card','pending','now','now')"""
         )
     monkeypatch.setattr(service, "_provider_request", lambda *args, **kwargs: {
         "id": 789, "tx_ref": "verified-ref", "status": "successful",
-        "currency": "USD", "amount": 4.99,
+        "currency": "USD", "amount": 7.45,
     })
     activations = []
     monkeypatch.setattr(service, "activate_subscription",
