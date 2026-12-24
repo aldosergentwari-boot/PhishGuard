@@ -1253,13 +1253,13 @@ async function handleScanSubmit(event) {
             renderModeUI();
 
             showToast(
-                'No internet connection: analyzed with the offline engine.',
+                'Live threat-intelligence checks were unavailable for this analysis.',
                 'warning'
             );
         } else {
             showToast(
                 result?.detection_mode === 'HYBRID_ONLINE_AND_OFFLINE'
-                    ? 'URL analysis completed (online + offline checks).'
+                    ? 'URL analysis completed with available threat-intelligence checks.'
                     : 'URL analysis completed.',
                 'success'
             );
@@ -1832,15 +1832,13 @@ function renderModeUI() {
     if (!online) {
         text = 'OFFLINE MODE';
         cssClass = 'mode-offline';
-        hintText = 'Offline mode: the URLs you scan are not sent anywhere. ' +
-            'Only the local model, rules and lists are used.';
-        sidebarText = 'Offline protection enabled';
+        hintText = 'Connect to the PhishGuard service to analyze URLs and retrieve current threat intelligence.';
+        sidebarText = 'Security service connection required';
     } else if (noInternet) {
         text = 'ONLINE MODE · NO INTERNET';
         cssClass = 'mode-fallback';
-        hintText = 'Online mode is on, but no internet connection was found. ' +
-            'Scans use the offline engine until you are connected.';
-        sidebarText = 'No internet: offline protection active';
+        hintText = 'The PhishGuard service is currently unreachable. Check your connection and try again.';
+        sidebarText = 'Security service unavailable';
     } else {
         text = 'ONLINE MODE';
         cssClass = 'mode-online';
@@ -1849,7 +1847,7 @@ function renderModeUI() {
             'The page is never opened. Only the domain name is sent for the ' +
             'age check; if API keys are set, Google Safe Browsing and ' +
             'URLhaus receive the full URL.';
-        sidebarText = 'Online + offline protection enabled';
+        sidebarText = 'Online security checks enabled';
     }
 
     if (button) {
@@ -1915,7 +1913,7 @@ function toggleMode() {
     showToast(
         state.onlineMode
             ? 'Online mode on: scans also use live online checks.'
-            : 'Offline mode on: scanned URLs stay on this computer.',
+            : 'Security service checks are paused.',
         'info'
     );
 
