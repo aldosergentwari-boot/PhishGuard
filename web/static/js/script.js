@@ -1250,7 +1250,7 @@ async function handleScanSubmit(event) {
 
         showScanResult(result);
 
-        showToast('URL analysis completed.', 'success');
+        showToast('URL analysis completed · Detection mode: ONLINE.', 'success');
 
 
         // Refresh background panels without delaying the scan result or
@@ -1355,8 +1355,18 @@ async function exportHistoryCsv() {
         const csvCell = value =>
             `"${String(value ?? '').replace(/"/g, '""')}"`;
 
+        const csvLabels = {
+            id: 'SCAN ID',
+            url: 'URL',
+            domain: 'DOMAIN',
+            prediction: 'CLASSIFICATION',
+            risk_score: 'RISK SCORE',
+            confidence: 'ML CONFIDENCE',
+            detection_mode: 'DETECTION MODE',
+            scanned_at: 'DATE'
+        };
         const lines = [
-            columns.join(','),
+            columns.map(column => csvLabels[column] || column).join(','),
 
             ...records.map(record =>
                 columns.map(column =>
@@ -1373,7 +1383,9 @@ async function exportHistoryCsv() {
                                             ? getRisk(record)
                                             : column === 'confidence'
                                                 ? getConfidence(record)
-                                                : record[column]
+                                                : column === 'detection_mode'
+                                                    ? displayDetectionMode(record.detection_mode)
+                                                    : record[column]
                     )
                 ).join(',')
             )
