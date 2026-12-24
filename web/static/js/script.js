@@ -510,7 +510,7 @@ function renderRecentScans(records) {
     if (!records || records.length === 0) {
         tbody.innerHTML = `
             <tr>
-                <td colspan="4" class="empty-cell">
+                <td colspan="5" class="empty-cell">
                     No scan records found.
                 </td>
             </tr>
@@ -576,7 +576,7 @@ async function loadOverview(silent = false) {
     if (state.overviewRefreshing) return;
     state.overviewRefreshing = true;
     const tbody = $('recentScans');
-    if (tbody && !silent && !state.lastOverviewRecords.length) tbody.innerHTML = '<tr><td colspan="4" class="empty-cell">Loading scan history...</td></tr>';
+    if (tbody && !silent && !state.lastOverviewRecords.length) tbody.innerHTML = '<tr><td colspan="5" class="empty-cell">Loading scan history...</td></tr>';
     try {
         const data = await getOverviewData();
         const previousId = state.lastSecurityEventId;
@@ -593,7 +593,7 @@ async function loadOverview(silent = false) {
         renderRecentScans(data.records);
     } catch (error) {
         console.error('[PhishGuard] Overview error:', error);
-        if (tbody && !silent) tbody.innerHTML = '<tr><td colspan="4" class="empty-cell">Failed to load scan activity: ' + escapeHtml(error.message) + '</td></tr>';
+        if (tbody && !silent) tbody.innerHTML = '<tr><td colspan="5" class="empty-cell">Failed to load scan activity: ' + escapeHtml(error.message) + '</td></tr>';
         if (!silent) showToast('Overview could not be loaded: ' + error.message, 'error');
     } finally { state.overviewRefreshing = false; }
 }
