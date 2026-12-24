@@ -602,6 +602,20 @@ def mark_account_notification_read(notification_id):
     return jsonify({"success": True, "updated": bool(changed), "unread_count": int(unread_count or 0)}), 200
 
 
+@admin_management_bp.post("/api/account/notifications/<int:notification_id>/delete")
+def delete_account_notification(notification_id):
+    """Delete one notification belonging only to the signed-in customer."""
+    user_id = session.get("account_id")
+    if not isinstance(user_id, int) or user_id < 1:
+        return jsonify({"success": False, "error": "Sign in to delete notifications."}), 401
+    with auth_service.connection() as db:
+        _ensure_tables(db)
+        deleted = db.execute("DELETE FROM user_notifications WHERE id=? AND user_id=?", (notification_id, user_id)).rowcount
+        unread = db.execute("SELECT COUNT(*) FROM user_notifications WHERE user_id=? AND read_at IS NULL", (user_id,)).fetchone()[0]
+    if not deleted:
+        return jsonify({"success": False, "error": "Notification not found."}), 404
+    return jsonify({"success": True, "deleted": True, "unread_count": int(unread or 0)}), 200
+
 @admin_management_bp.post("/api/account/notifications/read-all")
 def mark_all_account_notifications_read():
     user_id = session.get("account_id")
@@ -667,6 +681,21 @@ def mark_admin_inbox_read(notification_id):
         unread = db.execute("SELECT COUNT(*) FROM admin_inbox_notifications WHERE read_at IS NULL").fetchone()[0]
     return jsonify({"success": True, "updated": bool(changed), "unread_count": int(unread or 0)}), 200
 
+
+@admin_management_bp.post("/api/admin/management/inbox/<int:notification_id>/delete")
+def delete_admin_inbox_notification(notification_id):
+    """Allow only the owner to delete an item from the admin inbox."""
+    denied = _guard(True)
+    if denied:
+        return denied
+    with auth_service.connection() as db:
+        _ensure_tables(db)
+        deleted = db.execute("DELETE FROM admin_inbox_notifications WHERE id=?", (notification_id,)).rowcount
+        unread = db.execute("SELECT COUNT(*) FROM admin_inbox_notifications WHERE read_at IS NULL").fetchone()[0]
+        unread_requests = db.execute("SELECT COUNT(*) FROM admin_inbox_notifications WHERE read_at IS NULL AND event_type='subscription_request'").fetchone()[0]
+    if not deleted:
+        return jsonify({"success": False, "error": "Notification not found."}), 404
+    return jsonify({"success": True, "deleted": True, "unread_count": int(unread or 0), "unread_subscription_request_count": int(unread_requests or 0)}), 200
 
 @admin_management_bp.get("/api/admin/management/notifications")
 def list_user_notifications():
