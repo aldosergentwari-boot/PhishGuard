@@ -5,6 +5,10 @@
   const pageSize = 100;
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const dt = (v) => { if (!v) return "—"; const d = new Date(v); return Number.isNaN(d.getTime()) ? esc(v) : d.toLocaleString(); };
+  const displayDetectionMode = (mode) => {
+    const normalized = String(mode || "").toUpperCase();
+    return normalized.includes("OFFLINE") || normalized.includes("HYBRID") ? "ONLINE" : (normalized || "ONLINE");
+  };
   async function csrf() {
     const r = await fetch("/api/auth/csrf", {credentials:"same-origin",cache:"no-store"});
     const d = await r.json(); if (!r.ok || !d.csrf_token) throw new Error("Secure owner session unavailable.");
@@ -141,8 +145,8 @@
         try{
           const d=await api("/api/admin/management/users/"+userId+"/scans?limit=50");
           detail.dataset.scanDetails="true";
-          const rows=d.scans.length?d.scans.map(s=>'<tr><td>'+esc(s.id)+'</td><td>'+esc(s.url)+'</td><td>'+esc(s.domain||"—")+'</td><td>'+esc(s.prediction)+'</td><td>'+esc((Number(s.risk_score||0)*100).toFixed(1))+'%</td><td>'+esc(s.detection_mode||"—")+'</td><td>'+dt(s.scanned_at)+'</td></tr>').join(""):'<tr><td colspan="7" class="empty">No URL scans recorded for this account.</td></tr>';
-          detail.innerHTML='<td colspan="8"><div class="user-scan-history"><strong>Scan history · '+esc(d.user.email)+'</strong><small>'+esc(d.summary.total)+' total · '+esc(d.summary.phishing)+' phishing · '+esc(d.summary.suspicious)+' suspicious · '+esc(d.summary.legitimate)+' legitimate</small><div class="table-wrap"><table><thead><tr><th>ID</th><th>URL</th><th>DOMAIN</th><th>RESULT</th><th>RISK</th><th>MODE</th><th>SCANNED AT</th></tr></thead><tbody>'+rows+'</tbody></table></div><small>Showing '+esc(d.scans.length)+' most recent scans.</small></div></td>';
+          const rows=d.scans.length?d.scans.map(s=>'<tr><td>'+esc(s.id)+'</td><td>'+esc(s.url)+'</td><td>'+esc(s.domain||"—")+'</td><td>'+esc(s.prediction)+'</td><td>'+esc((Number(s.risk_score||0)*100).toFixed(1))+'%</td><td>'+esc(displayDetectionMode(s.detection_mode))+'</td><td>'+dt(s.scanned_at)+'</td></tr>').join(""):'<tr><td colspan="7" class="empty">No URL scans recorded for this account.</td></tr>';
+          detail.innerHTML='<td colspan="8"><div class="user-scan-history"><strong>Scan history · '+esc(d.user.email)+'</strong><small>'+esc(d.summary.total)+' total · '+esc(d.summary.phishing)+' phishing · '+esc(d.summary.suspicious)+' suspicious · '+esc(d.summary.legitimate)+' legitimate</small><div class="table-wrap"><table><thead><tr><th>ID</th><th>URL</th><th>DOMAIN</th><th>RESULT</th><th>RISK</th><th>DETECTION MODE</th><th>SCANNED AT</th></tr></thead><tbody>'+rows+'</tbody></table></div><small>Showing '+esc(d.scans.length)+' most recent scans.</small></div></td>';
         }catch(err){detail.dataset.scanDetails="true";detail.innerHTML='<td colspan="8">'+esc(err.message)+'</td>';t.textContent="View scans";}
       }
       if(t.dataset.toggleUser){
