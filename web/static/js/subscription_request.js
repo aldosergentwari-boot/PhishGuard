@@ -3,6 +3,7 @@
   const form = $("subscriptionRequestForm");
   let csrfToken = "";
   let countries = [];
+  let availableCurrencies = new Set(["USD"]);
   let quoteSequence = 0;
 
   async function loadCsrf() {
@@ -85,6 +86,8 @@
       throw new Error(data.error || "Country and currency options could not be loaded.");
     }
     countries = data.countries;
+    availableCurrencies = new Set(Array.isArray(data.available_currencies) ? data.available_currencies : ["USD"]);
+    availableCurrencies.add("USD");
     const countrySelect = $("countryCode");
     countrySelect.replaceChildren(new Option("Choose your country", ""));
     countries.forEach(country => {
@@ -108,12 +111,16 @@
       currencySelect.disabled = true;
       return;
     }
-    currencySelect.add(new Option(country.currency + " (local currency)", country.currency));
+    if (availableCurrencies.has(country.currency)) {
+      currencySelect.add(new Option(country.currency + " (local currency)", country.currency));
+    }
     if (country.currency !== "USD") {
       currencySelect.add(new Option("USD (United States Dollar)", "USD"));
     }
     currencySelect.disabled = false;
-    currencySelect.value = country.currency;
+    // Never default to a local currency for which the rate provider has no
+    // current or cached rate. USD is the authoritative fallback quote.
+    currencySelect.value = availableCurrencies.has(country.currency) ? country.currency : "USD";
     refreshQuote();
   }
 
