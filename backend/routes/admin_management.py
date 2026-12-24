@@ -464,7 +464,7 @@ def admin_security_events():
     from backend.database.history_service import get_history_service
     get_history_service()  # Ensure the scan-history table exists on a fresh database.
     with auth_service.connection() as db:
-        rows = db.execute("""SELECT id,domain,prediction,risk_score,scanned_at
+        rows = db.execute("""SELECT id,url,domain,prediction,risk_score,detection_mode,scanned_at
             FROM scan_history ORDER BY id DESC LIMIT ?""", (limit,)).fetchall()
     events = []
     for row in rows:
@@ -491,6 +491,22 @@ def management_audit():
         ).fetchall()
         total = db.execute("SELECT COUNT(*) FROM admin_audit_log").fetchone()[0]
     return jsonify({"success": True, "events": [dict(r) for r in rows], "total": total, "limit": limit, "offset": offset})
+
+
+@admin_management_bp.post("/api/admin/management/audit/<int:event_id>/delete")
+def delete_management_audit_event(event_id):
+    """Allow the owner to remove one audit entry while retaining a deletion audit trail."""
+    denied = _guard(True)
+    if denied:
+        return denied
+    with auth_service.connection() as db:
+        _ensure_tables(db)
+        deleted = db.execute("DELETE FROM admin_audit_log WHERE id=?", (event_id,)).rowcount
+        if not deleted:
+            return jsonify({"success": False, "error": "Audit entry not found."}), 404
+        _audit(db, "audit.entry_deleted", "audit_log", event_id, "Owner deleted one audit log entry.")
+        total = db.execute("SELECT COUNT(*) FROM admin_audit_log").fetchone()[0]
+    return jsonify({"success": True, "deleted": True, "total": int(total or 0)}), 200
 
 
 @admin_management_bp.get("/api/admin/management/subscriptions")
