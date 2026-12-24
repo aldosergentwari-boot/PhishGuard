@@ -416,3 +416,34 @@ def test_currency_quote_rejects_unrelated_payment_currency(client, monkeypatch):
         "/api/billing/quote?plan=pro&country_code=RW&currency_code=KES"
     )
     assert response.status_code == 400
+
+
+
+def test_currency_quote_uses_usd_when_local_exchange_rate_is_unavailable(client, monkeypatch):
+    from backend.services import currency_service
+
+    monkeypatch.setattr(currency_service, "get_countries", lambda: [
+        {"code": "RW", "name": "Rwanda", "currency": "RWF"}
+    ])
+    monkeypatch.setattr(currency_service, "get_usd_rates", lambda: {
+        "rates": {"USD": 1.0},
+        "updated_at": None,
+        "source": "USD fallback",
+    })
+
+    usd_response = client.get(
+        "/api/billing/quote?plan=pro&country_code=RW&currency_code=USD"
+    )
+    assert usd_response.status_code == 200
+    quote = usd_response.get_json()["quote"]
+    assert quote["amount"] == 7.45
+    assert quote["currency_code"] == "USD"
+    assert quote["local_quote_available"] is False
+    assert quote["local_amount"] is None
+    assert quote["local_exchange_rate"] is None
+
+    local_response = client.get(
+        "/api/billing/quote?plan=pro&country_code=RW&currency_code=RWF"
+    )
+    assert local_response.status_code == 400
+    assert "select USD instead" in local_response.get_json()["error"]
