@@ -56,12 +56,14 @@
       }
       const quote = data.quote;
       $("quoteUsd").textContent = formatMoney(quote.base_amount_usd, "USD") + " USD";
-      $("quoteLocal").textContent = "Local equivalent: " +
-        formatMoney(quote.local_amount, quote.local_currency);
-      $("quoteRate").textContent = "1 USD = " +
-        Number(quote.local_exchange_rate).toLocaleString(undefined, {maximumFractionDigits:6}) +
-        " " + quote.local_currency +
-        (quote.exchange_rate_updated_at ? " · Rate updated: " + quote.exchange_rate_updated_at : "");
+      $("quoteLocal").textContent = quote.local_quote_available
+        ? "Local equivalent: " + formatMoney(quote.local_amount, quote.local_currency)
+        : "Local equivalent unavailable for this currency right now; you can still request payment in USD.";
+      $("quoteRate").textContent = quote.local_quote_available
+        ? "1 USD = " + Number(quote.local_exchange_rate).toLocaleString(undefined, {maximumFractionDigits:6}) +
+          " " + quote.local_currency +
+          (quote.exchange_rate_updated_at ? " · Rate updated: " + quote.exchange_rate_updated_at : "")
+        : "The local exchange rate is unavailable; USD pricing remains available.";
       $("quotePayable").textContent = "Amount requested: " +
         formatMoney(quote.amount, quote.currency_code) + " " + quote.currency_code;
       $("quoteValues").hidden = false;
