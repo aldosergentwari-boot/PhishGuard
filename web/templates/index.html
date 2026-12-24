@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=21">
     <!-- AdSense is loaded dynamically only after server approval and CMP consent. -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/cyber-dashboard.css') }}?v=5">
 </head>
@@ -209,11 +209,12 @@
                                         <th>URL / DOMAIN</th>
                                         <th>RESULT</th>
                                         <th>RISK</th>
+                                        <th>DETECTION MODE</th>
                                         <th>TIME</th>
                                     </tr>
                                 </thead>
                                 <tbody id="recentScans">
-                                    <tr><td colspan="4" class="empty-cell">Loading scan history...</td></tr>
+                                    <tr><td colspan="5" class="empty-cell">Loading scan history...</td></tr>
                                 </tbody>
                             </table>
                         </div>
@@ -713,6 +714,6 @@
 
 <div class="toast-container" id="toastContainer"></div>
 
-<script src="{{ url_for('static', filename='js/script.js') }}?v=20"></script>
+<script src="{{ url_for('static', filename='js/script.js') }}?v=21"></script>
 </body>
 </html>
