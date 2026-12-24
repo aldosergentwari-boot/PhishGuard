@@ -41,7 +41,9 @@
       }
     } catch (_) {} finally { refreshingUsage = false; }
   }
-  setInterval(refreshUsage, 5000);
+  setInterval(() => {
+    if (document.querySelector("#section-advanced-users.active")) refreshUsage();
+  }, 30000);
   async function users() {
     const q = new URLSearchParams({limit:pageSize,offset:userOffset,q:$("advUserQ").value,status:$("advUserStatus").value,plan:$("advUserPlan").value});
     const d = await api("/api/admin/management/users?"+q);
@@ -214,5 +216,5 @@
     if(e.target.id==="advAuditRefresh")audit().catch(x=>alert(x.message));
     if(e.target.id==="adminInboxRefresh")adminInbox().catch(x=>alert(x.message));
   });
-  csrf().then(()=>Promise.allSettled([users(),payments(),analytics(),subscriptions(),audit(),adminInbox()])).catch(e=>console.warn(e.message));
+  // Load management data only when its section is opened. The overview has its own loader.
 })();
