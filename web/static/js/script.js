@@ -1796,7 +1796,7 @@ const HISTORY_COLUMNS = [
     'RISK SCORE', 'DETECTION MODE', 'DATE', 'ACTION'
 ];
 
-const RECENT_COLUMNS = ['URL / DOMAIN', 'RESULT', 'RISK', 'DETECTION MODE', 'TIME'];
+const RECENT_COLUMNS = ['URL / DOMAIN', 'RESULT', 'RISK', 'MODE', 'DATE / TIME'];
 
 // On a phone each table row becomes a card; the CSS prints these labels
 // in front of every value (see .responsive-table in style.css).
