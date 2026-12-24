@@ -509,6 +509,46 @@ def delete_management_audit_event(event_id):
     return jsonify({"success": True, "deleted": True, "total": int(total or 0)}), 200
 
 
+@admin_management_bp.post("/api/admin/management/audit/delete-all")
+def delete_all_management_audit_events():
+    """Clear prior audit entries and retain a fresh record of the bulk deletion."""
+    denied = _guard(True)
+    if denied:
+        return denied
+    with auth_service.connection() as db:
+        _ensure_tables(db)
+        deleted = db.execute("DELETE FROM admin_audit_log").rowcount
+        _audit(db, "audit.cleared", "audit_log", "all",
+               f"Owner cleared the audit log ({int(deleted or 0)} prior entries).")
+        total = db.execute("SELECT COUNT(*) FROM admin_audit_log").fetchone()[0]
+    return jsonify({"success": True, "deleted_count": int(deleted or 0), "total": int(total or 0)}), 200
+
+
+@admin_management_bp.post("/api/admin/management/inbox/delete-all")
+def delete_all_admin_inbox_notifications():
+    """Delete all notifications in the owner inbox and refresh unread counters."""
+    denied = _guard(True)
+    if denied:
+        return denied
+    with auth_service.connection() as db:
+        _ensure_tables(db)
+        deleted = db.execute("DELETE FROM admin_inbox_notifications").rowcount
+    return jsonify({"success": True, "deleted_count": int(deleted or 0),
+                    "unread_count": 0, "unread_subscription_request_count": 0}), 200
+
+
+@admin_management_bp.post("/api/account/notifications/delete-all")
+def delete_all_account_notifications():
+    """Delete all notifications belonging only to the signed-in account."""
+    user_id = session.get("account_id")
+    if not isinstance(user_id, int) or user_id < 1:
+        return jsonify({"success": False, "error": "Sign in to delete notifications."}), 401
+    with auth_service.connection() as db:
+        _ensure_tables(db)
+        deleted = db.execute("DELETE FROM user_notifications WHERE user_id=?", (user_id,)).rowcount
+    return jsonify({"success": True, "deleted_count": int(deleted or 0), "unread_count": 0}), 200
+
+
 @admin_management_bp.get("/api/admin/management/subscriptions")
 def management_subscriptions():
     denied = _guard()
