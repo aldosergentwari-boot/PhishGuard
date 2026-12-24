@@ -565,6 +565,32 @@ def management_subscriptions():
     return jsonify({"success": True, "subscriptions": [dict(r) for r in rows], "total": total, "limit": limit, "offset": offset})
 
 
+@admin_management_bp.post("/api/admin/management/subscriptions/<int:subscription_id>/delete")
+def delete_subscription_record(subscription_id):
+    denied = _guard(True)
+    if denied: return denied
+    with auth_service.connection() as db:
+        _ensure_tables(db)
+        row = db.execute("SELECT id,user_id,plan_id,status FROM subscriptions WHERE id=?", (subscription_id,)).fetchone()
+        if not row: return jsonify({"success": False, "error": "Subscription record not found."}), 404
+        db.execute("DELETE FROM subscriptions WHERE id=?", (subscription_id,))
+        _audit(db, "subscription.record_deleted", "subscription", subscription_id,
+               f"Deleted {row['plan_id']} subscription record (status: {row['status']}).")
+    return jsonify({"success": True, "deleted": True, "subscription_id": subscription_id}), 200
+
+
+@admin_management_bp.post("/api/admin/management/subscriptions/delete-all")
+def delete_all_subscription_records():
+    denied = _guard(True)
+    if denied: return denied
+    with auth_service.connection() as db:
+        _ensure_tables(db)
+        deleted = db.execute("DELETE FROM subscriptions").rowcount
+        _audit(db, "subscription.records_deleted", "subscription", "all",
+               f"Owner deleted all subscription lifecycle records ({int(deleted or 0)} records).")
+    return jsonify({"success": True, "deleted_count": int(deleted or 0)}), 200
+
+
 @admin_management_bp.post("/api/admin/management/subscriptions/<int:subscription_id>/cancel")
 def cancel_subscription(subscription_id):
     denied = _guard(True)
