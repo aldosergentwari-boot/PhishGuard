@@ -52,8 +52,7 @@
       const query=new URLSearchParams({limit:"100",status});
       const d=await api("/api/admin/management/subscription-requests?"+query);
       $("subscriptionPendingCount").textContent=Number(d.pending_count||0).toLocaleString();
-      const badge=$("subscriptionRequestBadge");
-      if(badge){badge.textContent=String(d.pending_count||0);badge.hidden=!d.pending_count;}
+      // Unread request badge is driven by the admin inbox unread counter.
       body.innerHTML=d.requests.length?d.requests.map(r=>{
         const actions=(r.status==="pending" ? '<button class="btn" data-request-instructions="'+r.id+'">Send payment instructions</button> ' : '')+
           '<button class="btn" data-request-contact="'+r.id+'">Reply by email</button> '+
