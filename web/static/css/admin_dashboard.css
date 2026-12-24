@@ -291,3 +291,33 @@ table{width:100%;border-collapse:separate;border-spacing:0;white-space:normal}th
 @media (max-width: 760px) {
     html { zoom: 1; }
 }
+
+/* Subscription request table: readable, aligned data with deliberate column widths. */
+.subscription-requests-table-wrap{overflow-x:auto;overscroll-behavior-inline:contain;border-radius:14px}
+.subscription-requests-table{width:100%;min-width:1180px;table-layout:fixed;border-collapse:separate;border-spacing:0}
+.subscription-requests-table th,.subscription-requests-table td{padding:16px 14px;vertical-align:top;text-align:left;line-height:1.55}
+.subscription-requests-table th{white-space:nowrap;font-size:9px;letter-spacing:1.15px}
+.subscription-requests-table td{font-size:11px;overflow-wrap:anywhere}
+.subscription-requests-table th:nth-child(1){width:9%}
+.subscription-requests-table th:nth-child(2){width:17%}
+.subscription-requests-table th:nth-child(3){width:18%}
+.subscription-requests-table th:nth-child(4){width:11%}
+.subscription-requests-table th:nth-child(5){width:11%}
+.subscription-requests-table th:nth-child(6){width:19%}
+.subscription-requests-table th:nth-child(7){width:7%}
+.subscription-requests-table th:nth-child(8){width:18%}
+.subscription-requests-table td small{display:block;margin-top:5px;color:#91a1b9;font-size:10px;line-height:1.5}
+.subscription-requests-table .subreq-primary{font-weight:800;color:#edf3fc;overflow-wrap:anywhere}
+.subscription-requests-table .subreq-muted{color:#8495ad}
+.subscription-requests-table .subreq-plan{display:grid;gap:3px;margin-bottom:9px}
+.subscription-requests-table .subreq-plan strong{font-size:12px;color:#c5bcff}
+.subscription-requests-table .subreq-plan span{font-size:10px;color:#91a1b9}
+.subscription-requests-table .subreq-detail{display:flex;justify-content:space-between;gap:8px;margin:5px 0;padding-top:5px;border-top:1px solid rgba(145,165,198,.12)}
+.subscription-requests-table .subreq-detail span{color:#91a1b9;font-size:10px}
+.subscription-requests-table .subreq-detail strong{font-size:10px;color:#dce7f7;text-align:right}
+.subscription-requests-table .subreq-nowrap{white-space:nowrap}
+.subscription-requests-table .subreq-method{display:inline-flex;padding:5px 8px;border:1px solid rgba(84,215,208,.2);border-radius:7px;background:rgba(84,215,208,.07);color:#a8e9e3;font-size:10px;font-weight:750}
+.subscription-requests-table .subreq-message{white-space:normal;overflow-wrap:anywhere}
+.subscription-requests-table td:last-child{min-width:190px}
+.subscription-requests-table td:last-child .btn{margin:0 4px 7px 0;white-space:normal}
+@media(max-width:900px){.subscription-requests-table{min-width:1080px}.subscription-requests-table th,.subscription-requests-table td{padding:12px 10px}}
