@@ -21,8 +21,12 @@
     .request-form input,.request-form select,.request-form textarea{width:100%;padding:13px;border:1px solid #344967;border-radius:9px;background:#0b1424;color:#edf3fb;font:inherit}
     .request-form .wide{grid-column:1/-1}
     .request-form button{cursor:pointer}
-    .request-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
-    .request-actions a{color:#a9c8ff}.prepare-email-button{display:inline-flex;align-items:center;justify-content:center;min-height:58px;padding:16px 30px!important;border-radius:12px;background:linear-gradient(135deg,#3678ed,#735cf5);color:#fff!important;font-size:17px;font-weight:850;letter-spacing:.2px;text-decoration:none;box-shadow:0 12px 30px #3678ed55;border:1px solid #8bb2ff;transition:transform .18s ease,box-shadow .18s ease}.prepare-email-button:hover{transform:translateY(-2px);box-shadow:0 16px 36px #3678ed77}.prepare-email-button:focus-visible{outline:3px solid #a9c8ff;outline-offset:4px}
+    .request-actions{display:flex;justify-content:center;flex-wrap:wrap;margin-top:26px}
+    .return-phishguard-button{display:inline-flex;align-items:center;justify-content:center;gap:11px;min-height:52px;padding:0 25px;border:1px solid #3d75bd;border-radius:12px;background:linear-gradient(135deg,#172d49 0%,#1b3e63 52%,#164b61 100%);color:#eaf4ff;text-decoration:none;font-size:14px;font-weight:800;letter-spacing:.15px;box-shadow:0 10px 28px #06132699,inset 0 1px #ffffff18;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease,background .2s ease}
+    .return-phishguard-button:hover{transform:translateY(-2px);border-color:#55c9df;background:linear-gradient(135deg,#1b3b60 0%,#20517a 52%,#176477 100%);box-shadow:0 15px 34px #061326cc,0 0 22px #39c7c533}
+    .return-phishguard-button:focus-visible{outline:3px solid #65d9e8;outline-offset:4px}
+    .return-phishguard-button .return-arrow{display:inline-grid;place-items:center;width:27px;height:27px;border:1px solid #8bb9e755;border-radius:8px;background:#ffffff0c;font-size:17px;line-height:1}
+    .prepare-email-button{display:inline-flex;align-items:center;justify-content:center;min-height:58px;padding:16px 30px!important;border-radius:12px;background:linear-gradient(135deg,#3678ed,#735cf5);color:#fff!important;font-size:17px;font-weight:850;letter-spacing:.2px;text-decoration:none;box-shadow:0 12px 30px #3678ed55;border:1px solid #8bb2ff;transition:transform .18s ease,box-shadow .18s ease}.prepare-email-button:hover{transform:translateY(-2px);box-shadow:0 16px 36px #3678ed77}.prepare-email-button:focus-visible{outline:3px solid #a9c8ff;outline-offset:4px}
     .request-feedback{margin-top:12px;min-height:24px}
     .request-preview{position:fixed;inset:0;z-index:20;display:none;place-items:center;padding:18px;background:#030812d9}.request-preview.is-open{display:grid}.request-preview-card{width:min(100%,680px);max-height:90vh;overflow:auto;padding:24px;border:1px solid #344967;border-radius:18px;background:#111a2b;box-shadow:0 24px 80px #0009}.request-preview-card h2{margin:0 0 8px}.request-preview-card pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;border:1px solid #344967;border-radius:10px;background:#0b1424;color:#dce7f8;font:13px/1.7 inherit}.request-preview-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:18px}.request-preview-actions button{padding:11px 16px;border:1px solid #344967;border-radius:9px;background:#182842;color:#edf3fb;font-weight:700}.request-preview-actions .confirm{background:#3678ed;border-color:#3678ed}.request-preview-actions button:disabled{opacity:.55;cursor:wait}
     .safety-note{font-size:13px;margin-top:22px}
@@ -76,7 +80,7 @@
       <div class="wide" id="requestSuccess" hidden><h2>Request submitted successfully</h2><p>Your request is now in the PhishGuard admin inbox. You do not need to send an email. If you would also like to write a formal email, you can prepare it separately below.</p><a id="prepareEmailLink" class="primary-button prepare-email-button" href="#">✉ Prepare Email (Optional)</a></div>
     </form>
     <p class="safety-note">Never send your Mobile Money PIN, bank password, OTP, or account password. PhishGuard will never ask for them.</p>
-    <div class="request-actions"><a href="/">Return to PhishGuard</a></div>
+    <div class="request-actions"><a class="return-phishguard-button" href="/" aria-label="Return to PhishGuard home"><span class="return-arrow" aria-hidden="true">←</span><span>Return to PhishGuard</span></a></div>
   </main>
   <script src="{{ url_for('static', filename='js/subscription_request.js') }}?v=5"></script>
 </body>
