@@ -7,7 +7,7 @@
   const dt = (v) => { if (!v) return "—"; const d = new Date(v); return Number.isNaN(d.getTime()) ? esc(v) : d.toLocaleString(); };
   const displayDetectionMode = (mode) => {
     const normalized = String(mode || "").toUpperCase();
-    return normalized.includes("OFFLINE") || normalized.includes("HYBRID") ? "ONLINE" : (normalized || "ONLINE");
+    return !normalized ? "—" : (normalized.includes("OFFLINE") || normalized.includes("HYBRID") ? "ONLINE" : normalized);
   };
   async function csrf() {
     const r = await fetch("/api/auth/csrf", {credentials:"same-origin",cache:"no-store"});
@@ -101,7 +101,7 @@
   }
   async function audit(){
     const d=await api("/api/admin/management/audit?limit=100");
-    $("advAudit").innerHTML=d.events.length?d.events.map(a=>'<tr><td>'+dt(a.created_at)+'</td><td>'+esc(a.actor_email)+'</td><td>'+esc(a.action)+'</td><td>'+esc(a.target_type)+' #'+esc(a.target_id)+'</td><td>'+esc(a.details)+'</td></tr>').join(""):'<tr><td colspan="5" class="empty">No administrative actions recorded yet.</td></tr>';
+    $("advAudit").innerHTML=d.events.length?d.events.map(a=>'<tr><td>'+dt(a.created_at)+'</td><td>'+esc(a.actor_email)+'</td><td>'+esc(a.action)+'</td><td>'+esc(a.target_type)+' #'+esc(a.target_id)+'</td><td>'+esc(a.details)+'</td><td><button class="btn subtle audit-delete-button" data-delete-audit="'+esc(a.id)+'">Delete</button></td></tr>').join(""):'<tr><td colspan="6" class="empty">No administrative actions recorded yet.</td></tr>';
   }
 
   async function adminInbox(refreshOnly=false){
@@ -145,7 +145,7 @@
         try{
           const d=await api("/api/admin/management/users/"+userId+"/scans?limit=50");
           detail.dataset.scanDetails="true";
-          const rows=d.scans.length?d.scans.map(s=>'<tr><td>'+esc(s.id)+'</td><td>'+esc(s.url)+'</td><td>'+esc(s.domain||"—")+'</td><td>'+esc(s.prediction)+'</td><td>'+esc((Number(s.risk_score||0)*100).toFixed(1))+'%</td><td>'+esc(displayDetectionMode(s.detection_mode))+'</td><td>'+dt(s.scanned_at)+'</td></tr>').join(""):'<tr><td colspan="7" class="empty">No URL scans recorded for this account.</td></tr>';
+          const rows=d.scans.length?d.scans.map(s=>'<tr><td>'+esc(s.id)+'</td><td>'+esc(s.url)+'</td><td>'+esc(s.domain||"—")+'</td><td>'+esc(s.prediction)+'</td><td>'+esc((Number(s.risk_score||0) <= 1 ? Number(s.risk_score||0)*100 : Number(s.risk_score||0)).toFixed(1))+'%</td><td>'+esc(displayDetectionMode(s.detection_mode))+'</td><td>'+dt(s.scanned_at)+'</td></tr>').join(""):'<tr><td colspan="7" class="empty">No URL scans recorded for this account.</td></tr>';
           detail.innerHTML='<td colspan="8"><div class="user-scan-history"><strong>Scan history · '+esc(d.user.email)+'</strong><small>'+esc(d.summary.total)+' total · '+esc(d.summary.phishing)+' phishing · '+esc(d.summary.suspicious)+' suspicious · '+esc(d.summary.legitimate)+' legitimate</small><div class="table-wrap"><table><thead><tr><th>ID</th><th>URL</th><th>DOMAIN</th><th>RESULT</th><th>RISK</th><th>DETECTION MODE</th><th>SCANNED AT</th></tr></thead><tbody>'+rows+'</tbody></table></div><small>Showing '+esc(d.scans.length)+' most recent scans.</small></div></td>';
         }catch(err){detail.dataset.scanDetails="true";detail.innerHTML='<td colspan="8">'+esc(err.message)+'</td>';t.textContent="View scans";}
       }
@@ -186,6 +186,11 @@
       if(t.dataset.markInboxRead){
         await api("/api/admin/management/inbox/"+t.dataset.markInboxRead+"/read",{method:"POST"});
         await adminInbox();
+      }
+      if(t.dataset.deleteAudit){
+        if(!confirm("Delete this audit log entry? A separate audit record will be kept for this deletion."))return;
+        await api("/api/admin/management/audit/"+t.dataset.deleteAudit+"/delete",{method:"POST"});
+        await audit();
       }
       if(t.dataset.deleteInbox){
         if(!confirm("Delete this admin notification? This cannot be undone."))return;
