@@ -635,6 +635,7 @@ def admin_notification_inbox():
                 LEFT JOIN users u ON u.id=n.user_id
                 ORDER BY n.id DESC LIMIT ? OFFSET ?""", (limit, offset)).fetchall()
         unread = db.execute("SELECT COUNT(*) FROM admin_inbox_notifications WHERE read_at IS NULL").fetchone()[0]
+        unread_subscription_requests = db.execute("SELECT COUNT(*) FROM admin_inbox_notifications WHERE read_at IS NULL AND event_type='subscription_request'").fetchone()[0]
         total = db.execute("SELECT COUNT(*) FROM admin_inbox_notifications").fetchone()[0]
     notifications = []
     for row in rows:
@@ -645,7 +646,9 @@ def admin_notification_inbox():
             item["metadata"] = {}
         notifications.append(item)
     return jsonify({"success": True, "notifications": notifications,
-                    "unread_count": int(unread or 0), "total": int(total or 0),
+                    "unread_count": int(unread or 0),
+                    "unread_subscription_request_count": int(unread_subscription_requests or 0),
+                    "total": int(total or 0),
                     "limit": limit, "offset": offset}), 200
 
 
