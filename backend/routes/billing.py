@@ -251,7 +251,7 @@ def create_subscription_request():
             VALUES (?,?,?,?,?,?)""",
             (user_id,"subscription_request",
              f"New {plan_id.title()} subscription request",
-             f"{customer_name} ({user['email']}) requested the {plan_id.title()} plan via {method}.",
+             f"{customer_name} ({user['email']}) requested {plan_id.title()} via {method}: {quote['amount']:,.2f} {quote['currency_code']} (base {quote['base_amount_usd']:.2f} USD); country {quote['country_name']}; rate 1 USD = {quote['local_exchange_rate']:,.6f} {quote['local_currency']}.",
              json.dumps({
                  "request_id": cur.lastrowid, "plan_id": plan_id,
                  "customer_name": customer_name, "customer_email": user["email"],
@@ -289,7 +289,10 @@ def subscription_request_email_page(request_id):
         _ensure_subscription_request_table(db)
         row = db.execute(
             """SELECT id,user_id,plan_id,customer_name,customer_email,phone_number,
-                      payment_method,message,status,created_at
+                      payment_method,message,status,created_at,country_name,country_code,
+                      local_currency,currency_code,base_amount_usd,quoted_amount,
+                      exchange_rate,exchange_rate_updated_at,exchange_rate_source,
+                      local_amount,local_exchange_rate
                FROM subscription_requests WHERE id=? AND user_id=?""",
             (request_id, user_id),
         ).fetchone()
