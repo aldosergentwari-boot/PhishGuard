@@ -126,6 +126,16 @@
     const actions={ "advanced-users":users,"advanced-payments":payments,"analytics":analytics,"subscriptions":subscriptions,"monetization":monetization,"audit":audit,"notifications":adminInbox };
     if(actions[name])try{await actions[name]();}catch(e){alert(e.message);}
   }
+  $("advAuditDeleteAll")?.addEventListener("click",async()=>{
+    if(!confirm("Delete all existing audit log entries? A new audit entry will be kept to record this action."))return;
+    try{await api("/api/admin/management/audit/delete-all",{method:"POST"});await audit();alert("Audit log cleared.");}
+    catch(e){alert(e.message);}
+  });
+  $("adminInboxDeleteAll")?.addEventListener("click",async()=>{
+    if(!confirm("Delete all notifications in the admin inbox? This cannot be undone."))return;
+    try{await api("/api/admin/management/inbox/delete-all",{method:"POST"});await adminInbox();alert("All admin notifications deleted.");}
+    catch(e){alert(e.message);}
+  });
   $("monetizationRefresh")?.addEventListener("click", () => show("monetization"));
   document.addEventListener("click", async e => {
     const t=e.target;
@@ -145,7 +155,7 @@
         try{
           const d=await api("/api/admin/management/users/"+userId+"/scans?limit=50");
           detail.dataset.scanDetails="true";
-          const rows=d.scans.length?d.scans.map(s=>'<tr><td>'+esc(s.id)+'</td><td>'+esc(s.url)+'</td><td>'+esc(s.domain||"—")+'</td><td>'+esc(s.prediction)+'</td><td>'+esc((Number(s.risk_score||0) <= 1 ? Number(s.risk_score||0)*100 : Number(s.risk_score||0)).toFixed(1))+'%</td><td>'+esc(displayDetectionMode(s.detection_mode))+'</td><td>'+dt(s.scanned_at)+'</td></tr>').join(""):'<tr><td colspan="7" class="empty">No URL scans recorded for this account.</td></tr>';
+          const rows=d.scans.length?d.scans.map(s=>'<tr><td>'+esc(s.id)+'</td><td>'+esc(s.url)+'</td><td>'+esc(s.domain||"—")+'</td><td>'+esc(s.prediction)+'</td><td>'+esc((Number(s.risk_score||0)).toFixed(2))+'%</td><td>'+esc(displayDetectionMode(s.detection_mode))+'</td><td>'+dt(s.scanned_at)+'</td></tr>').join(""):'<tr><td colspan="7" class="empty">No URL scans recorded for this account.</td></tr>';
           detail.innerHTML='<td colspan="8"><div class="user-scan-history"><strong>Scan history · '+esc(d.user.email)+'</strong><small>'+esc(d.summary.total)+' total · '+esc(d.summary.phishing)+' phishing · '+esc(d.summary.suspicious)+' suspicious · '+esc(d.summary.legitimate)+' legitimate</small><div class="table-wrap"><table><thead><tr><th>ID</th><th>URL</th><th>DOMAIN</th><th>RESULT</th><th>RISK</th><th>DETECTION MODE</th><th>SCANNED AT</th></tr></thead><tbody>'+rows+'</tbody></table></div><small>Showing '+esc(d.scans.length)+' most recent scans.</small></div></td>';
         }catch(err){detail.dataset.scanDetails="true";detail.innerHTML='<td colspan="8">'+esc(err.message)+'</td>';t.textContent="View scans";}
       }
