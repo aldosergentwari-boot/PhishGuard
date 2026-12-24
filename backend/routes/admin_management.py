@@ -426,22 +426,37 @@ def management_analytics():
         scans = db.execute("SELECT COUNT(*) FROM scan_usage WHERE scanned_at>=?", (month_start,)).fetchone()[0]
         payment_counts = db.execute("""SELECT p.status,COUNT(*) AS n FROM payment_transactions p JOIN users u ON u.id=p.user_id
             WHERE LOWER(u.email)<>? GROUP BY p.status""", (owner,)).fetchall()
-        # Keep this query portable across local SQLite and hosted PostgreSQL.
-        # The stored timestamps are ISO-8601 strings, so lexical comparison and
-        # extracting the YYYY-MM-DD prefix work consistently in both databases.
+        # Threat analysis must use retained scan verdicts, not scan_usage:
+        # scan_usage is a quota ledger and counts every scan without its verdict.
+        from backend.database.history_service import get_history_service
+        get_history_service()  # Ensure scan_history exists on a fresh database.
         scan_rows = db.execute(
-            """SELECT substr(scanned_at, 1, 10) AS scan_day, COUNT(*) AS n
-               FROM scan_usage
+            """SELECT substr(scanned_at, 1, 10) AS scan_day,
+                      SUM(CASE WHEN UPPER(prediction)='PHISHING' THEN 1 ELSE 0 END) AS phishing,
+                      SUM(CASE WHEN UPPER(prediction)='SUSPICIOUS' THEN 1 ELSE 0 END) AS suspicious,
+                      SUM(CASE WHEN UPPER(prediction)='LEGITIMATE' THEN 1 ELSE 0 END) AS legitimate
+               FROM scan_history
                WHERE scanned_at >= ?
                GROUP BY substr(scanned_at, 1, 10) ORDER BY scan_day""",
             ((now - timedelta(days=6)).isoformat(),),
         ).fetchall()
-    scan_counts = {str(row["scan_day"]): row["n"] for row in scan_rows}
-    scan_activity_7d = [
-        {"day": (now.date() - timedelta(days=offset)).isoformat(),
-         "count": scan_counts.get((now.date() - timedelta(days=offset)).isoformat(), 0)}
-        for offset in range(6, -1, -1)
-    ]
+    scan_counts = {
+        str(row["scan_day"]): {
+            "phishing": int(row["phishing"] or 0),
+            "suspicious": int(row["suspicious"] or 0),
+            "legitimate": int(row["legitimate"] or 0),
+        }
+        for row in scan_rows
+    }
+    scan_activity_7d = []
+    for offset in range(6, -1, -1):
+        day = (now.date() - timedelta(days=offset)).isoformat()
+        counts = scan_counts.get(day, {"phishing": 0, "suspicious": 0, "legitimate": 0})
+        scan_activity_7d.append({
+            "day": day,
+            **counts,
+            "threats": counts["phishing"] + counts["suspicious"],
+        })
     return jsonify({"success": True, "analytics": {
         "total_users": users, "active_users": active, "paid_subscribers": paid,
         "conversion_rate": round((paid / users * 100), 2) if users else 0,
