@@ -240,7 +240,7 @@ def create_subscription_request():
              quote["country_code"],quote["country_name"],quote["local_currency"],quote["currency_code"],
              quote["base_amount_usd"],quote["amount"],quote["exchange_rate"],
              quote["exchange_rate_updated_at"] or "",quote["exchange_rate_source"],
-             quote["local_amount"],quote["local_exchange_rate"]))
+             (quote["local_amount"] or 0),(quote["local_exchange_rate"] or 0)))
         request_id = cur.lastrowid
         db.execute("INSERT INTO user_notifications(user_id,title,message,category,created_at) VALUES (?,?,?,?,?)",
             (user_id,"Subscription request received",
@@ -251,7 +251,7 @@ def create_subscription_request():
             VALUES (?,?,?,?,?,?)""",
             (user_id,"subscription_request",
              f"New {plan_id.title()} subscription request",
-             f"{customer_name} ({user['email']}) requested {plan_id.title()} via {method}: {quote['amount']:,.2f} {quote['currency_code']} (base {quote['base_amount_usd']:.2f} USD); country {quote['country_name']}; rate 1 USD = {quote['local_exchange_rate']:,.6f} {quote['local_currency']}.",
+             f"{customer_name} ({user['email']}) requested {plan_id.title()} via {method}: {quote['amount']:,.2f} {quote['currency_code']} (base {quote['base_amount_usd']:.2f} USD); country {quote['country_name']}; rate 1 USD = {quote.get('local_exchange_rate') or 'unavailable'} {quote['local_currency']}.",
              json.dumps({
                  "request_id": cur.lastrowid, "plan_id": plan_id,
                  "customer_name": customer_name, "customer_email": user["email"],
