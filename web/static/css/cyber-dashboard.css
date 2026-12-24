@@ -1,0 +1,265 @@
+/* Shared PhishGuard cyber command dashboard theme */
+:root{--cyber-bg:#070b16;--cyber-line:rgba(91,207,161,.22);--cyber-green:#68d7a8}
+html{background:var(--cyber-bg)}
+body{background-color:var(--cyber-bg)!important;background-image:linear-gradient(rgba(82,174,139,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(82,174,139,.035) 1px,transparent 1px),radial-gradient(ellipse at 50% 0%,rgba(47,151,113,.11),transparent 58%)!important;background-size:44px 44px,44px 44px,auto!important;color:#d9eee7}
+.app-shell,.admin-app{background:transparent!important}
+.sidebar,.admin-app .sidebar{background:rgba(10,17,31,.96)!important;border-color:var(--cyber-line)!important;box-shadow:4px 0 28px rgba(34,173,125,.06)}
+.brand-mark,.admin-app .brand-symbol{background:linear-gradient(145deg,#73e0b1,#278b69)!important;box-shadow:0 0 22px rgba(83,220,160,.3)!important}
+.brand h2,.admin-app .brand-copy strong{color:#a4edcb!important;letter-spacing:1px}
+.brand small,.admin-app .brand-copy small,.workspace-label{color:#568c7b!important}
+.nav-link.active,.admin-app .nav.active{background:linear-gradient(90deg,rgba(55,166,121,.2),rgba(55,166,121,.04))!important;border-color:rgba(91,207,161,.28)!important;color:#b5f2d3!important;box-shadow:inset 2px 0 #65d6a4,0 0 18px rgba(61,190,133,.06)}
+.nav-link.active .nav-icon,.admin-app .nav.active .nav-svg{color:var(--cyber-green)!important}
+.topbar,.admin-app .topbar{background:rgba(10,17,31,.92)!important;border-color:var(--cyber-line)!important;box-shadow:0 4px 24px rgba(48,188,133,.07)}
+.breadcrumb,.admin-app .eyebrow{color:#77b99c!important}
+.breadcrumb strong,.admin-app .topbar h1{color:#8fe0b9!important}
+.page-heading h1,.section-heading h2,.panel-heading h3,.admin-app .section-head h2{color:#9be4bf!important;letter-spacing:.045em}
+.page-heading p,.section-heading p,.panel-heading p{color:#72958b!important}
+.welcome-banner{background:radial-gradient(circle at 78% 48%,rgba(48,174,125,.18),transparent 33%),linear-gradient(110deg,#10251f,#101b29 58%,#10231f)!important;border-color:rgba(91,207,161,.32)!important;box-shadow:0 0 28px rgba(47,180,127,.08)}
+.banner-label,.eyebrow{color:#74d6a8!important}
+.welcome-banner h2 span{color:#70d9a9!important}
+.shield-core{background:linear-gradient(145deg,#72e5b0,#23845f)!important;filter:drop-shadow(0 0 18px rgba(67,220,153,.48))!important}
+.shield-ring{border-color:rgba(104,215,168,.4)!important}
+.stat-card,.panel,.admin-app .panel,.admin-app .metric{background:linear-gradient(145deg,rgba(19,30,49,.96),rgba(13,22,38,.98))!important;border:1px solid var(--cyber-line)!important;box-shadow:0 0 20px rgba(50,178,126,.055),inset 0 1px rgba(255,255,255,.025)!important}
+.stat-card:hover,.panel:hover,.admin-app .metric:hover{border-color:rgba(104,215,168,.48)!important;box-shadow:0 0 24px rgba(50,178,126,.1)!important}
+.stat-value,.admin-app .metric strong{color:#7fe0b2!important}
+.stat-label,.stat-bottom,.stat-caption,.admin-app .metric small{color:#70988a!important}
+.stat-icon.green,.admin-app .metric-icon{color:#75dcae!important;background:rgba(66,178,126,.13)!important}
+th,.admin-app th{color:#76b69a!important;border-color:var(--cyber-line)!important}
+td,.admin-app td{color:#b4d2c5!important;border-color:rgba(91,207,161,.12)!important}
+tbody tr:hover{background:rgba(73,177,128,.055)!important}
+.connection-pill,.mode-pill,.engine-chip{border-color:var(--cyber-line)!important}
+.status-indicator,.live-dot{background:#69d9a6!important;box-shadow:0 0 11px rgba(105,217,166,.7)!important}
+.primary-button,.banner-button,.admin-app .btn.primary{background:linear-gradient(120deg,#267e60,#39a879)!important;border-color:#58c997!important;color:#f1fff8!important;box-shadow:0 0 18px rgba(54,190,130,.17)!important}
+.text-button,.admin-app a{color:#77d9ac}
+.bottom-note{border-color:var(--cyber-line)!important;background:rgba(17,33,37,.72)!important}
+.admin-app .section{color:#d9eee7}
+.admin-app .section-head p,.admin-app .muted,.admin-app .field label{color:#78a393!important}
+.admin-app input,.admin-app select,.admin-app textarea{background:#0c1627!important;color:#dcefe6!important;border-color:rgba(91,207,161,.24)!important}
+.admin-app .pill{border-color:rgba(91,207,161,.25)!important}
+@media(max-width:900px){.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.overview-grid{grid-template-columns:1fr}}
+@media(max-width:560px){.stats-grid{grid-template-columns:1fr 1fr}.welcome-banner{padding:22px}.shield-art{width:110px;height:110px;margin-right:0}.shield-core{width:65px;height:74px}.content-area{padding-left:16px;padding-right:16px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+/* Data-driven command-center visualizations */
+.cyber-insights-grid{display:grid;grid-template-columns:minmax(260px,.85fr) minmax(0,1.6fr);gap:16px;margin-top:16px}
+.cyber-gauge-panel,.cyber-trend-panel,.cyber-admin-trend{min-width:0}
+.cyber-live-label{font-size:9px;letter-spacing:1.2px;color:#72cda2;border:1px solid rgba(104,215,168,.25);padding:6px 9px;border-radius:4px;white-space:nowrap}
+.cyber-gauge-wrap{display:grid;place-items:center;padding:12px 0 4px}
+.cyber-gauge{width:178px;height:178px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(from 225deg,#ef6666 0deg,#f0ad45 130deg,#68d7a8 270deg,transparent 270deg 360deg);position:relative;filter:drop-shadow(0 0 14px rgba(75,199,144,.18))}
+.cyber-gauge:before{content:"";position:absolute;inset:11px;border-radius:50%;background:#101729;box-shadow:inset 0 0 22px rgba(0,0,0,.4)}
+.cyber-gauge:after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 225deg,transparent 0deg,transparent var(--risk-angle),rgba(7,11,22,.9) var(--risk-angle),rgba(7,11,22,.9) 270deg,transparent 270deg);mask:radial-gradient(circle,transparent 57%,#000 60%);opacity:.85}
+.cyber-gauge-inner{z-index:1;display:flex;flex-direction:column;align-items:center;gap:2px}
+.cyber-gauge-inner strong{font-size:39px;line-height:1;color:#f0ad45}
+.cyber-gauge-inner span{font-size:10px;letter-spacing:2px;color:#6b9885}
+.cyber-gauge-caption{display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid rgba(91,207,161,.12);padding-top:13px;color:#80d7ae;font-size:10px;letter-spacing:.8px}
+.cyber-gauge-caption small{color:#668b7c;font-size:9px;text-align:right}
+.cyber-trend-chart{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;align-items:end;min-height:180px;padding:12px 5px 0}
+.cyber-trend-column{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;min-width:0;height:160px}
+.cyber-trend-value{font-size:10px;color:#a1e5c1;font-variant-numeric:tabular-nums}
+.cyber-trend-track{height:112px;width:min(100%,36px);display:flex;align-items:flex-end;background:rgba(104,215,168,.06);border:1px solid rgba(104,215,168,.1);border-radius:5px;overflow:hidden}
+.cyber-trend-track span{display:block;width:100%;min-height:2px;background:linear-gradient(180deg,#76e3b2,#25835f);border-radius:4px 4px 0 0;box-shadow:0 0 12px rgba(83,218,157,.22)}
+.cyber-trend-column small{font-size:9px;color:#719889}
+.cyber-empty{grid-column:1/-1;align-self:center;text-align:center;color:#739488;font-size:11px;padding:28px 8px}
+.cyber-admin-trend{margin:18px 0 22px;padding:18px;border-radius:14px}
+.cyber-admin-trend .section-head{margin:0 0 8px}
+@media(max-width:760px){.cyber-insights-grid{grid-template-columns:1fr}.cyber-gauge{width:154px;height:154px}.cyber-trend-chart{gap:6px}.cyber-trend-track{width:min(100%,28px)}}
+/* Near-real-time security event feeds and service heartbeat */
+.cyber-events-panel{margin-top:16px;padding:18px;border-radius:14px}
+.cyber-events-panel .panel-heading,.cyber-events-panel .section-head{margin-bottom:8px}
+.cyber-events-list{display:flex;flex-direction:column}
+.cyber-event-row{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:12px;align-items:center;padding:13px 4px;border-top:1px solid rgba(91,207,161,.11)}
+.cyber-event-mark{width:8px;height:8px;border-radius:50%;background:#68d7a8;box-shadow:0 0 10px currentColor}
+.cyber-event-mark.high{background:#ef6666;color:#ef6666}.cyber-event-mark.medium{background:#f0ad45;color:#f0ad45}.cyber-event-mark.info{background:#68d7a8;color:#68d7a8}
+.cyber-event-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
+.cyber-event-copy strong{font-size:11px;letter-spacing:.5px;color:#a7e8c5}
+.cyber-event-copy span{font-size:10px;color:#77998c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cyber-event-meta{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.cyber-event-meta b{font-size:10px;color:#83cfa8}.cyber-event-meta time{font-size:9px;color:#67897d;white-space:nowrap}
+.status-indicator.is-offline{background:#ef6666!important;box-shadow:0 0 10px rgba(239,102,102,.65)!important}
+.admin-service-status{display:inline-flex;align-items:center;gap:7px;color:#83cfa8;font-size:9px;letter-spacing:.8px;white-space:nowrap}
+.admin-service-status i{width:7px;height:7px;border-radius:50%;background:#68d7a8;box-shadow:0 0 10px #68d7a8}
+.admin-service-status i.is-offline{background:#ef6666;box-shadow:0 0 10px #ef6666}
+@media(max-width:620px){.cyber-event-row{grid-template-columns:9px minmax(0,1fr)}.cyber-event-meta{grid-column:2;align-items:flex-start;flex-direction:row;flex-wrap:wrap}.admin-service-status{display:none}}
+
+/* Compact plan allowance summary inside the user daily scan chart */
+.plan-usage-inline{margin:0 0 2px;padding:10px 2px 8px;border-bottom:1px solid rgba(91,207,161,.12)}
+.plan-usage-inline-heading,.plan-usage-inline-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.plan-usage-inline-heading{font-size:10px;letter-spacing:.6px;color:#80d7ae}
+.plan-usage-inline-heading strong{color:#a1e5c1}
+.plan-usage-inline-heading b{font-size:9px;color:#72cda2}
+.plan-usage-track{height:5px;margin:8px 0 7px;background:rgba(104,215,168,.08);border-radius:8px;overflow:hidden}
+.plan-usage-track .usage-fill{height:100%;border-radius:8px;transition:width .25s ease}
+.plan-usage-inline-footer{font-size:9px;color:#719889}
+.plan-usage-inline-footer strong{color:#a1e5c1;font-weight:600}
+.plan-usage-reset{margin:5px 2px 0;font-size:9px;color:#668b7c}
+
+
+/* PHISHGUARD SECURITY OPERATIONS DESIGN REFRESH
+   Visual-only layer: preserves all existing markup, navigation and behaviour. */
+:root{
+ --cyber-bg:#070d18;
+ --cyber-line:rgba(112,151,190,.19);
+ --cyber-green:#63e0ad;
+ --cyber-cyan:#5bd8e8;
+ --cyber-panel:rgba(13,23,39,.94);
+ --cyber-muted:#8297ae;
+}
+html{background:#070d18!important}
+body{
+ background-color:#070d18!important;
+ background-image:
+  radial-gradient(ellipse at 72% -12%,rgba(37,119,139,.16),transparent 36%),
+  radial-gradient(ellipse at 8% 34%,rgba(33,125,100,.105),transparent 31%),
+  linear-gradient(rgba(112,160,190,.022) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(112,160,190,.022) 1px,transparent 1px)!important;
+ background-size:auto,auto,48px 48px,48px 48px!important;
+}
+.sidebar,.admin-app .sidebar{
+ background:linear-gradient(180deg,rgba(9,18,32,.985),rgba(7,14,26,.985))!important;
+ border-right:1px solid rgba(102,160,181,.2)!important;
+ box-shadow:12px 0 38px rgba(0,0,0,.2),inset -1px 0 rgba(91,216,232,.035)!important;
+}
+.brand-mark,.admin-app .brand-symbol{
+ border:1px solid rgba(128,240,194,.34)!important;
+ background:linear-gradient(145deg,#74e9bd 0%,#2a9c78 52%,#17634f 100%)!important;
+ box-shadow:0 8px 28px rgba(42,190,139,.2),inset 0 1px rgba(255,255,255,.28)!important;
+}
+.brand h2,.admin-app .brand-copy strong{font-weight:800;letter-spacing:-.55px!important;color:#e2f8f0!important}
+.brand small,.admin-app .brand-copy small{letter-spacing:1.65px!important;color:#6d9d91!important}
+.workspace-label{color:#668a8c!important;letter-spacing:1.8px!important}
+.navigation,.admin-app .navs{gap:5px}
+.nav-link,.admin-app .nav{
+ min-height:45px!important;border-radius:10px!important;
+ color:#91a5b8!important;transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease!important;
+}
+.nav-link:hover,.admin-app .nav:hover{
+ color:#e4f7f1!important;background:rgba(56,112,120,.13)!important;
+ border-color:rgba(91,216,232,.12)!important;transform:translateX(2px);
+}
+.nav-link.active,.admin-app .nav.active{
+ color:#dffcf0!important;
+ background:linear-gradient(100deg,rgba(48,173,126,.2),rgba(35,115,130,.075))!important;
+ border:1px solid rgba(94,220,173,.25)!important;
+ box-shadow:inset 3px 0 #64e0ad,0 6px 20px rgba(0,0,0,.12)!important;
+}
+.nav-link.active .nav-icon,.admin-app .nav.active .nav-svg{color:#73e8b9!important}
+.nav-tag{border:1px solid rgba(91,216,232,.18);background:rgba(40,138,151,.13)!important;color:#7ce6ec!important}
+.topbar,.admin-app .topbar{
+ background:rgba(8,16,29,.88)!important;
+ border-bottom:1px solid rgba(102,160,181,.19)!important;
+ box-shadow:0 10px 35px rgba(0,0,0,.12)!important;
+ backdrop-filter:blur(20px)!important;
+}
+.breadcrumb,.admin-app .eyebrow{color:#79bba6!important;letter-spacing:1.7px}
+.breadcrumb strong,.admin-app .topbar h1{color:#e0f7ef!important}
+.topbar-subtitle{color:#7892a5!important}
+.page-heading h1,.section-heading h2,.panel-heading h3,.admin-app .section-head h2{
+ color:#e1f5ee!important;letter-spacing:-.45px!important;
+}
+.page-heading h1{font-weight:800!important}
+.page-heading p,.section-heading p,.panel-heading p,.admin-app .section-head p{color:#8299a8!important}
+.welcome-banner{
+ position:relative;overflow:hidden;
+ background:
+  radial-gradient(circle at 82% 45%,rgba(65,220,169,.17),transparent 27%),
+  linear-gradient(112deg,rgba(12,42,43,.98),rgba(12,28,43,.98) 57%,rgba(10,34,39,.98))!important;
+ border:1px solid rgba(92,211,177,.27)!important;
+ box-shadow:0 18px 48px rgba(0,0,0,.19),inset 0 1px rgba(255,255,255,.035)!important;
+}
+.welcome-banner:after{
+ content:"";position:absolute;inset:0;pointer-events:none;opacity:.32;
+ background:linear-gradient(115deg,transparent 48%,rgba(94,222,184,.08) 48.2%,transparent 48.6%);
+}
+.banner-label{letter-spacing:1.45px!important}
+.stat-card,.panel,.admin-app .panel,.admin-app .metric{
+ background:linear-gradient(145deg,rgba(16,29,47,.97),rgba(10,20,35,.98))!important;
+ border:1px solid rgba(105,155,178,.19)!important;
+ border-radius:15px!important;
+ box-shadow:0 12px 32px rgba(0,0,0,.16),inset 0 1px rgba(255,255,255,.035)!important;
+ transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease!important;
+}
+.stat-card:hover,.panel:hover,.admin-app .metric:hover{
+ border-color:rgba(91,216,190,.34)!important;
+ box-shadow:0 16px 38px rgba(0,0,0,.22),0 0 22px rgba(55,186,148,.055)!important;
+}
+.stat-value,.admin-app .metric strong{color:#8ce8bf!important}
+.stat-label,.stat-bottom,.stat-caption,.admin-app .metric small{color:#8199a8!important}
+.stat-icon.green,.admin-app .metric-icon{
+ color:#7be8b9!important;background:rgba(66,178,137,.12)!important;
+ border:1px solid rgba(98,219,174,.13)!important;
+}
+.primary-button,.banner-button,.admin-app .btn.primary{
+ border:1px solid rgba(111,239,190,.4)!important;
+ background:linear-gradient(115deg,#197b61,#269c76 55%,#217d75)!important;
+ box-shadow:0 8px 22px rgba(25,155,111,.2),inset 0 1px rgba(255,255,255,.14)!important;
+ letter-spacing:.2px;
+}
+.primary-button:hover,.banner-button:hover,.admin-app .btn.primary:hover{
+ filter:brightness(1.1);transform:translateY(-1px);
+}
+.connection-pill,.profile-avatar,.admin-service-status,.admin-app .owner-chip,.admin-app .btn{
+ border-color:rgba(105,163,183,.22)!important;
+}
+.profile-avatar,.admin-app .owner-chip{
+ background:linear-gradient(145deg,#14283a,#0d1b2d)!important;
+ color:#d9f7ed!important;
+}
+.admin-app .btn{
+ background:linear-gradient(145deg,#14283a,#0d1b2d)!important;
+ color:#c7d9e5!important;
+}
+.admin-app .btn:hover{border-color:rgba(91,216,190,.38)!important;background:#183044!important}
+.admin-app .btn.primary{color:#f3fff9!important}
+.admin-app .owner-avatar{background:linear-gradient(145deg,#287f68,#174c4c)!important;color:#e2fff4!important}
+.admin-app .admin-service-status{padding:9px 11px;border:1px solid rgba(91,216,173,.16);border-radius:9px;background:rgba(21,72,62,.12)}
+.admin-app th,.admin-app td{border-color:rgba(105,155,178,.13)!important}
+.admin-app th{color:#83b9aa!important;background:rgba(18,39,53,.45)}
+.admin-app tbody tr:nth-child(even){background:rgba(255,255,255,.012)}
+.admin-app tbody tr:hover{background:rgba(67,180,143,.065)!important}
+.admin-app .table-wrap{
+ background:linear-gradient(145deg,rgba(13,25,42,.97),rgba(9,18,32,.98))!important;
+ border-color:rgba(105,155,178,.19)!important;
+ box-shadow:0 12px 32px rgba(0,0,0,.15)!important;
+}
+.admin-app input,.admin-app select,.admin-app textarea{
+ border-radius:9px!important;background:#0a1728!important;
+ border-color:rgba(105,163,183,.23)!important;color:#e1f3ed!important;
+}
+.admin-app input:focus,.admin-app select:focus,.admin-app textarea:focus{
+ border-color:rgba(91,216,190,.62)!important;box-shadow:0 0 0 3px rgba(91,216,190,.09)!important;
+}
+.admin-app .pill{background:rgba(48,160,119,.11)!important;color:#8de6ba!important}
+.admin-app .pill.off{background:rgba(225,83,111,.1)!important;color:#ff9aaa!important}
+.admin-app .chart-tag{border-color:rgba(91,216,190,.23)!important;background:rgba(46,151,120,.1)!important;color:#91e9c3!important}
+.admin-app .bar-track{background:rgba(125,155,176,.13)!important}
+.admin-app .bar-fill{background:linear-gradient(90deg,#258f70,#65e1b1)!important}
+.admin-app .bar-fill.red{background:linear-gradient(90deg,#bd526b,#ff91a4)!important}
+.admin-app .admin-footer{border-color:rgba(105,155,178,.15)!important;color:#708c9b!important}
+.sidebar-status,.sidebar-footer{
+ border-color:rgba(105,163,183,.16)!important;
+ background:linear-gradient(145deg,rgba(18,39,53,.78),rgba(10,24,38,.82))!important;
+}
+
+/* Keep the user sidebar brand footer as plain text, not a panel. */
+.sidebar-footer{
+ background:transparent!important;
+ border:0!important;
+ box-shadow:none!important;
+}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+ outline:2px solid #65dfb2!important;outline-offset:3px!important;
+}
+@media(max-width:760px){
+ .sidebar,.admin-app .sidebar{box-shadow:0 12px 32px rgba(0,0,0,.2)!important}
+ .topbar,.admin-app .topbar{backdrop-filter:blur(16px)!important}
+ .welcome-banner{border-radius:13px!important}
+ .admin-app .top-actions{flex-wrap:wrap}
+}
+
+/* Threat Analysis chart: make detected threats visually distinct and keep zero days empty. */
+#adminThreatTrend .cyber-trend-track span{background:linear-gradient(180deg,#ff8794,#b42336);box-shadow:0 0 12px rgba(239,102,120,.24)}
+#adminThreatTrend .cyber-trend-value{color:#ff9aa6}
+#adminThreatTrend .cyber-trend-track span[style*="height:0%"]{min-height:0}
+#overviewThreatTrend .cyber-trend-track span{background:linear-gradient(180deg,#ff8794,#b42336);box-shadow:0 0 12px rgba(239,102,120,.24)}
+#overviewThreatTrend .cyber-trend-value{color:#ff9aa6}
+#overviewThreatTrend .cyber-trend-track span[style*="height:0%"]{min-height:0}

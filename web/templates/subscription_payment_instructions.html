@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080d18"><title>Payment instructions | PhishGuard</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Cpath%20d='M32%204%208%2013v18c0%2015%2010%2026%2024%2031%2014-5%2024-16%2024-31V13z'%20fill='%23c0392b'/%3E%3Cpath%20d='M22%2032l7%207%2013-15'%20fill='none'%20stroke='%23fff'%20stroke-width='6'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=10">
+<style>
+body{min-height:100vh;background:#080d18;color:#edf3fb;display:grid;place-items:center;padding:20px}.payment-shell{width:min(100%,720px);padding:clamp(22px,5vw,40px);border:1px solid #263650;border-radius:20px;background:#111a2b;box-shadow:0 24px 80px #0006}.eyebrow{color:#8fb8ff;font-size:11px;font-weight:800;letter-spacing:2px}.payment-shell h1{margin:10px 0}.muted{color:#aebbd0;line-height:1.65}.instructions{white-space:pre-wrap;overflow-wrap:anywhere;padding:18px;border:1px solid #34506f;border-radius:12px;background:#0b1424;line-height:1.7;margin:20px 0}.payment-form{display:grid;gap:14px;margin-top:24px}.payment-form label{font-size:12px;font-weight:800;color:#aebbd0}.payment-form input,.payment-form textarea{width:100%;padding:13px;border:1px solid #344967;border-radius:9px;background:#0b1424;color:#edf3fb;font:inherit}.payment-form button{padding:14px;border:1px solid #3d75bd;border-radius:10px;background:linear-gradient(135deg,#3678ed,#176477);color:white;font-weight:800;cursor:pointer}.feedback{min-height:24px;color:#aebbd0}.return{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;margin-top:24px;padding:0 17px;border:1px solid #344967;border-radius:11px;background:linear-gradient(135deg,#1a2c45,#13243a);color:#dceaff;font-size:13px;font-weight:800;text-decoration:none;box-shadow:0 8px 24px #0003;transition:transform .18s,border-color .18s,background .18s}.return:hover{transform:translateY(-2px);border-color:#5a8bc5;background:linear-gradient(135deg,#233d5d,#17364a);color:#fff}.return:focus-visible{outline:2px solid #6db8ff;outline-offset:3px}
+</style></head>
+<body>
+<main class="payment-shell" data-request-id="{{ details.id }}">
+<div class="eyebrow">PHISHGUARD · MANUAL PAYMENT</div>
+<h1>Your payment instructions</h1>
+<p class="muted">Request #{{ details.id }} · {{ details.plan_id|title }} plan · {{ '%.2f'|format(details.quoted_amount) }} {{ details.currency_code }}</p>
+{% if details.payment_instructions %}
+<p class="muted">Follow the instructions provided by the PhishGuard owner. Never share your PIN, password or one-time verification code.</p>
+<div class="instructions" id="instructions">{{ details.payment_instructions }}</div>
+{% if details.proof_submitted_at %}
+<div class="instructions"><strong>Payment details submitted</strong>
+Reference: {{ details.payment_proof_reference }}
+{% if details.payment_proof_note %}Details: {{ details.payment_proof_note }}{% endif %}
+Submitted: {{ details.proof_submitted_at }}
+<p class="muted">Your payment is awaiting manual verification. Your plan will not change until the owner confirms receipt.</p></div>
+{% elif details.status == 'pending' %}
+<form id="paymentProofForm" class="payment-form">
+<div><label for="paymentReference">TRANSACTION REFERENCE / CONFIRMATION CODE</label><input id="paymentReference" minlength="3" maxlength="160" required placeholder="Enter the transaction ID from your payment confirmation"></div>
+<div><label for="paymentNote">ADDITIONAL PAYMENT DETAILS (OPTIONAL)</label><textarea id="paymentNote" rows="4" maxlength="1500" placeholder="For example: sender name, transfer date, bank reference or other confirmation details"></textarea></div>
+<button type="submit" id="submitProof">Submit payment details for verification</button>
+<p id="proofFeedback" class="feedback" role="status" aria-live="polite"></p>
+</form>
+{% else %}
+<p class="muted">This subscription request is {{ details.status }} and can no longer accept payment details.</p>
+{% endif %}
+{% else %}
+<p class="muted">The PhishGuard owner has not sent payment instructions yet. You will receive a notification here when they are ready.</p>
+{% endif %}
+<a class="return" href="/" aria-label="Return to PhishGuard home"><span aria-hidden="true">←</span> Return to PhishGuard</a>
+</main>
+<script>
+(() => {
+const form=document.getElementById("paymentProofForm"); if(!form)return;
+const id=document.querySelector(".payment-shell").dataset.requestId;
+form.addEventListener("submit",async event=>{
+event.preventDefault();if(!form.reportValidity())return;
+const button=document.getElementById("submitProof"),feedback=document.getElementById("proofFeedback");
+button.disabled=true;feedback.textContent="Submitting payment details…";
+try{
+const csrfResponse=await fetch("/api/auth/csrf",{credentials:"same-origin",cache:"no-store"});
+const csrf=await csrfResponse.json();if(!csrfResponse.ok||!csrf.csrf_token)throw new Error("Your secure session expired. Sign in again.");
+const response=await fetch("/api/billing/requests/"+encodeURIComponent(id)+"/proof",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json","X-CSRF-Token":csrf.csrf_token},body:JSON.stringify({payment_reference:document.getElementById("paymentReference").value.trim(),payment_note:document.getElementById("paymentNote").value.trim()})});
+const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not submit payment details.");
+feedback.textContent=data.message;form.querySelectorAll("input,textarea,button").forEach(el=>el.disabled=true);
+}catch(error){feedback.textContent=error.message;button.disabled=false;}
+});
+})();
+</script>
+</body></html>
