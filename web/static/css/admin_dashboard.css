@@ -283,3 +283,11 @@ table{width:100%;border-collapse:separate;border-spacing:0;white-space:normal}th
 .inbox-item a{color:var(--cyan);text-decoration:none}
 .inbox-item a:hover{text-decoration:underline}
 @media(max-width:600px){.inbox-heading{flex-direction:column;gap:8px}.inbox-item{padding:13px}}
+
+/* Consistent desktop scale across PhishGuard pages; mobile remains native size. */
+@media (min-width: 761px) {
+    html { zoom: .8; }
+}
+@media (max-width: 760px) {
+    html { zoom: 1; }
+}
