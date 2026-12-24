@@ -1555,6 +1555,7 @@ function bindEvents() {
     $('accountViewPlans')?.addEventListener('click', () => goToPage('pricing'));
     $('refreshAccountNotifications')?.addEventListener('click', loadAccountNotifications);
     $('markAllNotificationsRead')?.addEventListener('click', markAllNotificationsRead);
+    $('deleteAllNotifications')?.addEventListener('click', deleteAllAccountNotifications);
     $('notificationsList')?.addEventListener('click', event => {
         const remove = event.target.closest('[data-notification-delete]');
         if (remove) {
@@ -2182,6 +2183,21 @@ async function loadAccountNotifications() {
         const list = $('notificationsList');
         if (list) list.innerHTML = '<p class="account-notifications-empty">' +
             escapeHtml(error.message || 'Could not load notifications.') + '</p>';
+    }
+}
+
+async function deleteAllAccountNotifications() {
+    if (!window.confirm('Delete all notifications in your account? This cannot be undone.')) return;
+    try {
+        const data = await apiRequest('/api/account/notifications/delete-all', {
+            method: 'POST',
+            headers: await csrfHeader()
+        });
+        updateNotificationBadge(data.unread_count);
+        await loadAccountNotifications();
+        showToast('All notifications deleted.', 'success');
+    } catch (error) {
+        showToast(error.message || 'Could not delete all notifications.', 'error');
     }
 }
 
