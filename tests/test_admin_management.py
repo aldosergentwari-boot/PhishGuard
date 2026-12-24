@@ -523,3 +523,39 @@ def test_invalid_customer_session_does_not_clear_owner_session(monkeypatch, tmp_
     with client.session_transaction() as session:
         assert "account_id" not in session
         assert session["phishguard_admin_user_id"] == owner["id"]
+
+
+
+def test_admin_threat_chart_uses_scan_verdicts_not_quota_usage(monkeypatch, tmp_path):
+    import backend.database.history_service as history_module
+
+    _, client, _, _ = owner_client(monkeypatch, tmp_path)
+    monkeypatch.setattr(history_module, "DATABASE_PATH", auth_module.DATABASE_PATH)
+    monkeypatch.setattr(history_module, "_history_service", None)
+    history_module.get_history_service()
+
+    now = datetime.now(timezone.utc)
+    stamp = now.isoformat()
+    with auth_service.connection() as db:
+        db.executemany(
+            """INSERT INTO scan_history
+               (owner_id,url,domain,prediction,risk_score,scanned_at)
+               VALUES (?,?,?,?,?,?)""",
+            [
+                ("account:42", "https://bad.example/a", "bad.example", "PHISHING", 98.0, stamp),
+                ("account:42", "https://odd.example/b", "odd.example", "SUSPICIOUS", 65.0, stamp),
+                ("account:42", "https://good.example/c", "good.example", "LEGITIMATE", 1.0, stamp),
+            ],
+        )
+        # A quota-ledger row without a retained verdict must not be counted as a threat.
+        db.execute(
+            "INSERT INTO scan_usage(owner_id,scanned_at) VALUES (?,?)",
+            ("account:42", stamp),
+        )
+
+    analytics = client.get("/api/admin/management/analytics").get_json()["analytics"]
+    today = next(row for row in analytics["scan_activity_7d"] if row["day"] == now.date().isoformat())
+    assert today["phishing"] == 1
+    assert today["suspicious"] == 1
+    assert today["legitimate"] == 1
+    assert today["threats"] == 2
