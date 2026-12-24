@@ -1091,3 +1091,10 @@ html,body{max-width:100%;overflow-x:clip}
 .profile-dropdown-logout span{font-size:17px}
 .account-actions{display:flex;justify-content:flex-start;align-items:center;gap:10px}
 @media(max-width:620px){.profile-dropdown{right:0;width:205px}.profile-avatar{width:40px;height:40px}}
+
+
+.support-contact-panel{display:flex;flex-direction:column;align-items:flex-start;gap:9px}
+.support-contact-panel h2{margin:0;color:#d8f5eb;font-size:15px}
+.support-contact-panel p{margin:0;color:var(--muted);font-size:12px;line-height:1.75}
+.support-email-link{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border:1px solid rgba(91,216,232,.24);border-radius:8px;background:rgba(49,144,150,.1);color:#8ce4d5;text-decoration:none;font-size:12px;font-weight:700}
+.support-email-link:hover{border-color:rgba(104,215,168,.5);background:rgba(49,144,150,.17);color:#c4fff0}
