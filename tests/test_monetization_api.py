@@ -24,9 +24,9 @@ def test_plan_catalog_has_confirmed_seven_month_business_term(client):
     assert response.status_code == 200
     plans = response.get_json()["plans"]
     assert plans["free"]["price_usd"] == 0
-    assert plans["pro"]["price_usd"] == 4.99
+    assert plans["pro"]["price_usd"] == 7.45
     assert plans["pro"]["billing_interval_months"] == 1
-    assert plans["business"]["price_usd"] == 19.99
+    assert plans["business"]["price_usd"] == 24.45
     assert plans["business"]["billing_interval_months"] == 7
 
 
@@ -144,7 +144,7 @@ def test_payment_history_returns_only_the_signed_in_users_records(client):
         db.execute(
             """INSERT INTO payment_transactions
             (user_id,plan_id,tx_ref,amount,currency,payment_method,status,created_at,updated_at)
-            VALUES (1,'pro','private-payment-ref',4.99,'USD','card','successful','2026-11-25T12:00:00+00:00','2026-11-25T12:00:00+00:00')"""
+            VALUES (1,'pro','private-payment-ref',7.45,'USD','card','successful','2026-11-25T12:00:00+00:00','2026-11-25T12:00:00+00:00')"""
         )
     response = client.get("/api/billing/payments")
     assert response.status_code == 200
@@ -221,7 +221,7 @@ def test_paid_plan_request_is_linked_to_signed_in_account_and_does_not_activate(
         "/api/billing/requests",
         json={"plan_id": "pro", "customer_name": "Test Customer",
               "phone_number": "+250788123456", "payment_method": "mtn_momo",
-              "message": "Please contact me."},
+              "message": "Please contact me.", "country_code": "US", "currency_code": "USD"},
         headers={"X-CSRF-Token": token},
     )
     assert response.status_code == 201
@@ -238,7 +238,8 @@ def test_subscription_request_requires_csrf_and_prevents_duplicate_pending_reque
     )
     assert registered.status_code == 201
     payload = {"plan_id": "business", "customer_name": "Test Customer",
-               "phone_number": "+250788123456", "payment_method": "airtel_money"}
+               "phone_number": "+250788123456", "payment_method": "airtel_money",
+               "country_code": "US", "currency_code": "USD"}
     assert client.post("/api/billing/requests", json=payload).status_code == 403
     token = _csrf(client)
     first = client.post("/api/billing/requests", json=payload, headers={"X-CSRF-Token": token})
@@ -270,7 +271,8 @@ def test_only_owner_can_approve_after_confirming_verified_payment(client, monkey
     request_response = client.post(
         "/api/billing/requests",
         json={"plan_id": "business", "customer_name": "Customer",
-              "phone_number": "+250788123456", "payment_method": "bank_transfer"},
+              "phone_number": "+250788123456", "payment_method": "bank_transfer",
+              "country_code": "US", "currency_code": "USD"},
         headers={"X-CSRF-Token": token},
     )
     assert request_response.status_code == 201
@@ -303,7 +305,7 @@ def test_only_owner_can_approve_after_confirming_verified_payment(client, monkey
         payment = db.execute(
             "SELECT amount,currency,status,provider FROM payment_transactions WHERE user_id=2 ORDER BY id DESC LIMIT 1"
         ).fetchone()
-    assert payment["amount"] == 19.99
+    assert payment["amount"] == 24.45
     assert payment["currency"] == "USD"
     assert payment["status"] == "successful"
     assert payment["provider"] == "admin_manual"
