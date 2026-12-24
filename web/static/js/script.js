@@ -2094,10 +2094,13 @@ async function loadAccount() {
         const end = plan.current_period_end
             ? new Date(plan.current_period_end).toLocaleDateString()
             : 'No paid renewal date';
+        const planPrice = Number(plan.price_usd || 0);
+        const billingMonths = Number(plan.billing_interval_months || 0);
+        const billingLabel = planPrice > 0
+            ? '$' + planPrice.toFixed(2) + ' USD' + (billingMonths > 0 ? ' every ' + billingMonths + (billingMonths === 1 ? ' month' : ' months') : '')
+            : 'Free plan';
         $('accountPlanDetails').innerHTML =
-            '<div><span>Billing</span><strong>' +
-            (plan.plan_id === 'business' ? '$19.99 every 7 months' :
-                plan.plan_id === 'pro' ? '$4.99 per month' : 'Free plan') +
+            '<div><span>Billing</span><strong>' + escapeHtml(billingLabel) +
             '</strong></div><div><span>Plan period ends</span><strong>' +
             escapeHtml(end) + '</strong></div>';
         await loadAccountNotifications();
