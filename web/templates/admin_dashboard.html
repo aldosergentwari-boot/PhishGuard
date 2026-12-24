@@ -205,7 +205,19 @@ $("logout").addEventListener("click",async()=>{try{await api("/api/admin/logout"
     </form>
   </section>
 </div>
+<div id="paymentInstructionsModal" style="display:none;position:fixed;inset:0;z-index:1001;background:#050a14e8;place-items:center;padding:18px">
+  <section style="width:min(100%,720px);max-height:90vh;overflow:auto;background:#111a2b;border:1px solid #344967;border-radius:18px;padding:24px;color:#edf3fb">
+    <div class="section-head"><div><h2>Send payment instructions</h2><p id="paymentInstructionsRecipient" class="muted">Instructions will appear only in this customer's account notifications.</p></div><button class="btn" type="button" id="closePaymentInstructions">Close</button></div>
+    <form id="paymentInstructionsForm">
+      <label for="paymentInstructionsText">PAYMENT INSTRUCTIONS</label>
+      <textarea id="paymentInstructionsText" rows="12" maxlength="3000" required placeholder="Enter the exact payment details for this customer: recipient/account name, MTN or Airtel number, bank name and account details, card payment arrangement, or international transfer instructions."></textarea>
+      <p class="muted">Only enter payment details you control and have verified. Never ask the customer for a PIN, password or OTP. The customer will receive a private account notification with a link to these instructions.</p>
+      <p id="paymentInstructionsFeedback" role="status" aria-live="polite"></p>
+      <div class="top-actions"><button class="btn primary" type="submit" id="sendPaymentInstructions">Send to customer</button></div>
+    </form>
+  </section>
+</div>
 <script src="/static/js/admin_dashboard_extras.js?v=5"></script>
-<script src="/static/js/subscription_requests_admin.js?v=9"></script>
+<script src="/static/js/subscription_requests_admin.js?v=10"></script>
 
 </body></html>
