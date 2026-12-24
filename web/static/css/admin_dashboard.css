@@ -294,18 +294,18 @@ table{width:100%;border-collapse:separate;border-spacing:0;white-space:normal}th
 
 /* Subscription request table: readable, aligned data with deliberate column widths. */
 .subscription-requests-table-wrap{overflow-x:auto;overscroll-behavior-inline:contain;border-radius:14px}
-.subscription-requests-table{width:100%;min-width:1180px;table-layout:fixed;border-collapse:separate;border-spacing:0}
+.subscription-requests-table{width:100%;min-width:1280px;table-layout:fixed;border-collapse:separate;border-spacing:0}
 .subscription-requests-table th,.subscription-requests-table td{padding:16px 14px;vertical-align:top;text-align:left;line-height:1.55}
 .subscription-requests-table th{white-space:nowrap;font-size:9px;letter-spacing:1.15px}
 .subscription-requests-table td{font-size:11px;overflow-wrap:anywhere}
-.subscription-requests-table th:nth-child(1){width:9%}
-.subscription-requests-table th:nth-child(2){width:17%}
+.subscription-requests-table th:nth-child(1){width:7%}
+.subscription-requests-table th:nth-child(2){width:16%}
 .subscription-requests-table th:nth-child(3){width:18%}
-.subscription-requests-table th:nth-child(4){width:11%}
-.subscription-requests-table th:nth-child(5){width:11%}
-.subscription-requests-table th:nth-child(6){width:19%}
+.subscription-requests-table th:nth-child(4){width:10%}
+.subscription-requests-table th:nth-child(5){width:10%}
+.subscription-requests-table th:nth-child(6){width:17%}
 .subscription-requests-table th:nth-child(7){width:7%}
-.subscription-requests-table th:nth-child(8){width:18%}
+.subscription-requests-table th:nth-child(8){width:15%}
 .subscription-requests-table td small{display:block;margin-top:5px;color:#91a1b9;font-size:10px;line-height:1.5}
 .subscription-requests-table .subreq-primary{font-weight:800;color:#edf3fc;overflow-wrap:anywhere}
 .subscription-requests-table .subreq-muted{color:#8495ad}
