@@ -1,5 +1,5 @@
 
-@import url('');
+/* Typography for the customer workspace */
 
 /* PHISHGUARD DESIGN SYSTEM */
 :root {
@@ -1057,3 +1057,9 @@ html,body{max-width:100%;overflow-x:clip}
 @media (max-width: 760px) {
     html { zoom: 1; }
 }
+
+
+/* Workspace navigation typography */
+.workspace-label,.second-label{font-family:"Manrope","DM Sans","Segoe UI",sans-serif;font-weight:800;letter-spacing:1.7px}
+.navigation .nav-link{font-family:"DM Sans","Segoe UI",sans-serif;font-weight:600;letter-spacing:.1px}
+.navigation .nav-link>span:not(.nav-icon):not(.nav-tag){line-height:1.35}
