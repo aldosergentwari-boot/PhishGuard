@@ -104,6 +104,9 @@
     const d=await api("/api/admin/management/inbox?limit=100");
     const badge=$("adminInboxBadge");
     if(badge){badge.textContent=String(d.unread_count||0);badge.hidden=!(d.unread_count>0);badge.classList.toggle("off",!(d.unread_count>0));}
+    const requestBadge=$("subscriptionRequestBadge");
+    const unreadRequests=Number(d.unread_subscription_request_count||0);
+    if(requestBadge){requestBadge.textContent=String(unreadRequests);requestBadge.hidden=unreadRequests<1;requestBadge.classList.toggle("off",unreadRequests<1);}
     if(refreshOnly)return;
     const target=$("adminInboxList");
     if(!target)return;
