@@ -2137,7 +2137,7 @@ function renderNotifications(items, unreadCount) {
             '<div class="account-notification-footer"><time>' +
             escapeHtml(when) + '</time><span class="account-notification-actions">' + (item.id === 'account-unverified-local' ? '<button class="text-button" type="button" onclick="document.getElementById(\\'resendVerification\\')?.click()">Send verification link</button>' : '') + (unread
                 ? '<button class="text-button" type="button" data-notification-read="' + escapeHtml(item.id) + '">Mark as read</button>'
-                : '<span class="notification-read-label">Read</span>') + (Number.isInteger(Number(item.id)) ? '<button class="text-button notification-delete-button" type="button" data-notification-delete="' + escapeHtml(item.id) + '">Delete</button>' : '') + '</span>' '</div></article>';
+                : '<span class="notification-read-label">Read</span>') + (Number.isInteger(Number(item.id)) ? '<button class="text-button notification-delete-button" type="button" data-notification-delete="' + escapeHtml(item.id) + '">Delete</button>' : '') + '</span></div></article>';
     }).join('');
 }
 
