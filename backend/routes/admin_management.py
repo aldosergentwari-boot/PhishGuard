@@ -409,6 +409,9 @@ def management_analytics():
     if denied: return denied
     now = datetime.now(timezone.utc)
     month_start = now.replace(day=1,hour=0,minute=0,second=0,microsecond=0).isoformat()
+    # Initialize the history schema before opening the analytics read transaction.
+    from backend.database.history_service import get_history_service
+    get_history_service()
     with auth_service.connection() as db:
         owner = _owner_email()
         users = db.execute("SELECT COUNT(*) FROM users WHERE LOWER(email)<>?", (owner,)).fetchone()[0]
@@ -428,8 +431,6 @@ def management_analytics():
             WHERE LOWER(u.email)<>? GROUP BY p.status""", (owner,)).fetchall()
         # Threat analysis must use retained scan verdicts, not scan_usage:
         # scan_usage is a quota ledger and counts every scan without its verdict.
-        from backend.database.history_service import get_history_service
-        get_history_service()  # Ensure scan_history exists on a fresh database.
         scan_rows = db.execute(
             """SELECT substr(scanned_at, 1, 10) AS scan_day,
                       SUM(CASE WHEN UPPER(prediction)='PHISHING' THEN 1 ELSE 0 END) AS phishing,
