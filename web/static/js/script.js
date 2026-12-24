@@ -678,7 +678,7 @@ function renderHistory(records) {
     if (!records.length) {
         tbody.innerHTML = `
             <tr>
-                <td colspan="7" class="empty-cell">
+                <td colspan="6" class="empty-cell">
                     No matching scan records found.
                 </td>
             </tr>
@@ -704,10 +704,6 @@ function renderHistory(records) {
                 <td>${resultBadge(record)}</td>
 
                 <td>${riskMarkup(record)}</td>
-
-                <td>
-                    ${escapeHtml(record.detection_mode ?? '—')}
-                </td>
 
                 <td>
                     ${escapeHtml(
@@ -919,10 +915,6 @@ function renderDetails(record) {
             </div>
 
             <div>
-                <span>DETECTION MODE</span>
-                <strong>${escapeHtml(record.detection_mode ?? '—')}</strong>
-            </div>
-
             <div>
                 <span>DATE</span>
                 <strong>
@@ -1161,9 +1153,6 @@ function showScanResult(record) {
         $('mlConfidence').textContent = `${confidence.toFixed(2)}%`;
     }
 
-    if ($('detectionMode')) {
-        $('detectionMode').textContent = record.detection_mode ?? '—';
-    }
 
     if ($('scanId')) {
         $('scanId').textContent = record.scan_id ?? record.id ?? '—';
@@ -1247,23 +1236,8 @@ async function handleScanSubmit(event) {
 
         showScanResult(result);
 
-        if (result?.detection_mode === 'OFFLINE_FALLBACK_NO_INTERNET') {
-            // Online mode was on, but this computer has no internet.
-            state.internet = false;
-            renderModeUI();
+        showToast('URL analysis completed.', 'success');
 
-            showToast(
-                'Live threat-intelligence checks were unavailable for this analysis.',
-                'warning'
-            );
-        } else {
-            showToast(
-                result?.detection_mode === 'HYBRID_ONLINE_AND_OFFLINE'
-                    ? 'URL analysis completed with available threat-intelligence checks.'
-                    : 'URL analysis completed.',
-                'success'
-            );
-        }
 
         // Refresh background panels without delaying the scan result or
         // making the scanner feel as if it navigated away from the result.
@@ -1360,7 +1334,6 @@ async function exportHistoryCsv() {
             'prediction',
             'risk_score',
             'confidence',
-            'detection_mode',
             'scanned_at'
         ];
 
@@ -1556,6 +1529,11 @@ function bindEvents() {
     $('refreshAccountNotifications')?.addEventListener('click', loadAccountNotifications);
     $('markAllNotificationsRead')?.addEventListener('click', markAllNotificationsRead);
     $('notificationsList')?.addEventListener('click', event => {
+        const remove = event.target.closest('[data-notification-delete]');
+        if (remove) {
+            void deleteAccountNotification(remove.dataset.notificationDelete);
+            return;
+        }
         const button = event.target.closest('[data-notification-read]');
         if (button) void markNotificationRead(button.dataset.notificationRead);
     });
@@ -1760,7 +1738,7 @@ function bindEvents() {
 
 const HISTORY_COLUMNS = [
     'SCAN ID', 'URL / DOMAIN', 'CLASSIFICATION',
-    'RISK SCORE', 'DETECTION MODE', 'DATE', 'ACTION'
+    'RISK SCORE', 'DATE', 'ACTION'
 ];
 
 const RECENT_COLUMNS = ['URL / DOMAIN', 'RESULT', 'RISK', 'TIME'];
@@ -2157,9 +2135,9 @@ function renderNotifications(items, unreadCount) {
             (typeof item.action_url === 'string' && /^\/subscription\/request\/\d+\/payment$/.test(item.action_url)
                 ? '<p><a class="text-button" href="' + escapeHtml(item.action_url) + '">View payment instructions / submit proof</a></p>' : '') +
             '<div class="account-notification-footer"><time>' +
-            escapeHtml(when) + '</time>' + (item.id === 'account-unverified-local' ? '<button class="text-button" type="button" onclick="document.getElementById(\'resendVerification\')?.click()">Send verification link</button>' : '') + (unread
+            escapeHtml(when) + '</time><span class="account-notification-actions">' + (item.id === 'account-unverified-local' ? '<button class="text-button" type="button" onclick="document.getElementById(\\'resendVerification\\')?.click()">Send verification link</button>' : '') + (unread
                 ? '<button class="text-button" type="button" data-notification-read="' + escapeHtml(item.id) + '">Mark as read</button>'
-                : '<span class="notification-read-label">Read</span>') + '</div></article>';
+                : '<span class="notification-read-label">Read</span>') + (Number.isInteger(Number(item.id)) ? '<button class="text-button notification-delete-button" type="button" data-notification-delete="' + escapeHtml(item.id) + '">Delete</button>' : '') + '</span>' '</div></article>';
     }).join('');
 }
 
@@ -2178,6 +2156,21 @@ async function loadAccountNotifications() {
         const list = $('notificationsList');
         if (list) list.innerHTML = '<p class="account-notifications-empty">' +
             escapeHtml(error.message || 'Could not load notifications.') + '</p>';
+    }
+}
+
+async function deleteAccountNotification(notificationId) {
+    if (!window.confirm('Delete this notification? This cannot be undone.')) return;
+    try {
+        const data = await apiRequest('/api/account/notifications/' + encodeURIComponent(notificationId) + '/delete', {
+            method: 'POST',
+            headers: await csrfHeader()
+        });
+        updateNotificationBadge(data.unread_count);
+        await loadAccountNotifications();
+        showToast('Notification deleted.', 'success');
+    } catch (error) {
+        showToast(error.message || 'Could not delete notification.', 'error');
     }
 }
 
