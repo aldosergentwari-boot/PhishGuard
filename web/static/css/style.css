@@ -1064,3 +1064,8 @@ html,body{max-width:100%;overflow-x:clip}
 .workspace-label,.second-label{font-family:"Space Grotesk","Segoe UI",sans-serif;font-weight:700;letter-spacing:1.45px}
 .navigation .nav-link{font-family:"Space Grotesk","Segoe UI",sans-serif;font-weight:500;letter-spacing:.05px}
 .navigation .nav-link>span:not(.nav-icon):not(.nav-tag){line-height:1.35}
+
+/* Notification cleanup actions */
+.account-notification-actions{display:inline-flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap}
+.notification-delete-button{color:#ff879b!important}
+.notification-delete-button:hover{color:#ffb0bd!important}
