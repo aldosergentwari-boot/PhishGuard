@@ -2156,7 +2156,7 @@ function renderNotifications(items, unreadCount) {
             '<div class="account-notification-meta"><strong>' + escapeHtml(item.title) +
             '</strong><span>' + escapeHtml(String(item.category || 'account').toUpperCase()) +
             '</span></div><p>' + escapeHtml(item.message) + '</p>' +
-            (typeof item.action_url === 'string' && /^\\/subscription\\/request\\/\\d+\\/payment$/.test(item.action_url)
+            (typeof item.action_url === 'string' && /^\/subscription\/request\/\d+\/payment$/.test(item.action_url)
                 ? '<p><a class="text-button" href="' + escapeHtml(item.action_url) + '">View payment instructions / submit proof</a></p>' : '') +
             '<div class="account-notification-footer"><time>' +
             escapeHtml(when) + '</time>' + (item.id === 'account-unverified-local' ? '<button class="text-button" type="button" onclick="document.getElementById(\'resendVerification\')?.click()">Send verification link</button>' : '') + (unread
