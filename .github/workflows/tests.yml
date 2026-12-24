@@ -36,6 +36,7 @@ jobs:
         run: python -m pytest -q
 
       - name: Check dashboard JavaScript syntax
+      if: always()
         run: |
           node --check web/static/js/script.js
           node --check web/static/js/subscription_request.js
