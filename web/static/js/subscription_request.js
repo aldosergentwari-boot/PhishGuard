@@ -2,6 +2,8 @@
   const $ = id => document.getElementById(id);
   const form = $("subscriptionRequestForm");
   let csrfToken = "";
+  let countries = [];
+  let quoteSequence = 0;
 
   async function loadCsrf() {
     const response = await fetch("/api/auth/csrf", {credentials:"same-origin", cache:"no-store"});
@@ -10,6 +12,105 @@
       throw new Error("Secure session could not be verified. Please sign in again.");
     }
     csrfToken = data.csrf_token;
+  }
+
+  function formatMoney(amount, currency) {
+    try {
+      return new Intl.NumberFormat(undefined, {
+        style:"currency", currency, maximumFractionDigits:2
+      }).format(Number(amount));
+    } catch (_) {
+      return Number(amount).toFixed(2) + " " + currency;
+    }
+  }
+
+  function preferredCountryCode() {
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    if (timezone === "Africa/Kigali") return "RW";
+    const locale = navigator.language || "";
+    const match = locale.match(/[-_]([A-Za-z]{2})$/);
+    return match ? match[1].toUpperCase() : "";
+  }
+
+  async function refreshQuote() {
+    const countryCode = $("countryCode").value;
+    const currencyCode = $("currencyCode").value;
+    if (!countryCode || !currencyCode) return;
+
+    const sequence = ++quoteSequence;
+    $("quoteValues").hidden = true;
+    $("quoteStatus").textContent = "Updating exchange rate and calculating your price…";
+    const params = new URLSearchParams({
+      plan: $("selectedPlan").value,
+      country_code: countryCode,
+      currency_code: currencyCode
+    });
+    try {
+      const response = await fetch("/api/billing/quote?" + params.toString(), {
+        credentials:"same-origin", cache:"no-store"
+      });
+      const data = await response.json();
+      if (sequence !== quoteSequence) return;
+      if (!response.ok || !data.success || !data.quote) {
+        throw new Error(data.error || "The price quote is temporarily unavailable.");
+      }
+      const quote = data.quote;
+      $("quoteUsd").textContent = formatMoney(quote.base_amount_usd, "USD") + " USD";
+      $("quoteLocal").textContent = "Local equivalent: " +
+        formatMoney(quote.local_amount, quote.local_currency);
+      $("quoteRate").textContent = "1 USD = " +
+        Number(quote.local_exchange_rate).toLocaleString(undefined, {maximumFractionDigits:6}) +
+        " " + quote.local_currency +
+        (quote.exchange_rate_updated_at ? " · Rate updated: " + quote.exchange_rate_updated_at : "");
+      $("quotePayable").textContent = "Amount requested: " +
+        formatMoney(quote.amount, quote.currency_code) + " " + quote.currency_code;
+      $("quoteValues").hidden = false;
+      $("quoteStatus").textContent = "USD remains the fixed base price. The converted amount is an estimate locked when you submit your request.";
+    } catch (error) {
+      if (sequence !== quoteSequence) return;
+      $("quoteStatus").textContent = error.message;
+    }
+  }
+
+  async function loadCurrencyOptions() {
+    const response = await fetch("/api/billing/currency-options", {
+      credentials:"same-origin", cache:"no-store"
+    });
+    const data = await response.json();
+    if (!response.ok || !data.success || !Array.isArray(data.countries)) {
+      throw new Error(data.error || "Country and currency options could not be loaded.");
+    }
+    countries = data.countries;
+    const countrySelect = $("countryCode");
+    countrySelect.replaceChildren(new Option("Choose your country", ""));
+    countries.forEach(country => {
+      countrySelect.add(new Option(country.name + " (" + country.currency + ")", country.code));
+    });
+    countrySelect.disabled = false;
+
+    const preferred = preferredCountryCode();
+    countrySelect.value = countries.some(item => item.code === preferred)
+      ? preferred
+      : (countries.some(item => item.code === "RW") ? "RW" : "");
+    updateCurrencyChoices();
+  }
+
+  function updateCurrencyChoices() {
+    const country = countries.find(item => item.code === $("countryCode").value);
+    const currencySelect = $("currencyCode");
+    currencySelect.replaceChildren();
+    if (!country) {
+      currencySelect.add(new Option("Choose a country first", ""));
+      currencySelect.disabled = true;
+      return;
+    }
+    currencySelect.add(new Option(country.currency + " (local currency)", country.currency));
+    if (country.currency !== "USD") {
+      currencySelect.add(new Option("USD (United States Dollar)", "USD"));
+    }
+    currencySelect.disabled = false;
+    currencySelect.value = country.currency;
+    refreshQuote();
   }
 
   async function init() {
@@ -24,8 +125,11 @@
     const user = data.user || data.account || {};
     $("accountNotice").textContent = "This request will be linked to your signed-in account: " + (user.email || "verified account") + ".";
     if (user.full_name) $("customerName").value = user.full_name;
-    await loadCsrf();
+    await Promise.all([loadCsrf(), loadCurrencyOptions()]);
   }
+
+  $("countryCode").addEventListener("change", updateCurrencyChoices);
+  $("currencyCode").addEventListener("change", refreshQuote);
 
   form.addEventListener("submit", async event => {
     event.preventDefault();
@@ -46,7 +150,9 @@
           customer_name:$("customerName").value.trim(),
           phone_number:$("phoneNumber").value.trim(),
           payment_method:$("paymentMethod").value,
-          message:$("message").value.trim()
+          message:$("message").value.trim(),
+          country_code:$("countryCode").value,
+          currency_code:$("currencyCode").value
         })
       });
       const data = await response.json();
@@ -68,5 +174,6 @@
   init().catch(error => {
     $("accountNotice").textContent = error.message;
     $("submitRequest").disabled = true;
+    $("quoteStatus").textContent = error.message;
   });
 })();
