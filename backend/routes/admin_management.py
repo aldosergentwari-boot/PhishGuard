@@ -714,6 +714,8 @@ def _ensure_subscription_requests(db):
         "exchange_rate": "REAL NOT NULL DEFAULT 1",
         "exchange_rate_updated_at": "TEXT NOT NULL DEFAULT ''",
         "exchange_rate_source": "TEXT NOT NULL DEFAULT ''",
+        "local_amount": "REAL NOT NULL DEFAULT 0",
+        "local_exchange_rate": "REAL NOT NULL DEFAULT 1",
     }
     for column, definition in additions.items():
         if column not in existing_columns:
@@ -742,7 +744,8 @@ def list_subscription_requests():
             r.phone_number,r.payment_method,r.message,r.status,r.admin_note,r.payment_reference,
             r.created_at,r.updated_at,r.reviewed_at,r.country_code,r.country_name,
             r.local_currency,r.currency_code,r.base_amount_usd,r.quoted_amount,
-            r.exchange_rate,r.exchange_rate_updated_at,r.exchange_rate_source,u.is_active,
+            r.exchange_rate,r.exchange_rate_updated_at,r.exchange_rate_source,
+            r.local_amount,r.local_exchange_rate,u.is_active,
             COALESCE(s.plan_id,'free') AS current_plan
             FROM subscription_requests r JOIN users u ON u.id=r.user_id
             LEFT JOIN subscriptions s ON s.id=(SELECT MAX(s2.id) FROM subscriptions s2 WHERE s2.user_id=u.id)
