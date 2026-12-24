@@ -5,6 +5,11 @@
   let preparedMailto = "";
   const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
   const date = value => { if(!value)return "—"; const d=new Date(value); return Number.isNaN(d.getTime())?esc(value):d.toLocaleString(); };
+  const money = (amount, currency) => {
+    const value = Number(amount || 0);
+    try { return new Intl.NumberFormat(undefined,{style:"currency",currency,maximumFractionDigits:2}).format(value); }
+    catch (_) { return value.toFixed(2) + " " + currency; }
+  };
   async function csrf(){
     const r=await fetch("/api/auth/csrf",{credentials:"same-origin",cache:"no-store"});
     const d=await r.json(); if(!r.ok||!d.csrf_token)throw new Error("Secure owner session unavailable.");
@@ -23,7 +28,7 @@
     const title=r.plan_id==="pro"?"Pro":"Business";
     return {
       subject:"PhishGuard "+title+" subscription request #"+r.id+" — next steps",
-      body:"Dear "+r.customer_name+",\n\nThank you for choosing PhishGuard and submitting your request for the "+title+" plan.\n\nWe have received your request and are reviewing the details. Your current plan will remain unchanged until payment has been independently verified and your subscription is approved.\n\nPreferred payment method on your request: "+String(r.payment_method||"").replaceAll("_"," ")+"\n\nPlease reply to this email if you need clarification or would like us to confirm the payment instructions before proceeding.\n\nKind regards,\nPhishGuard Customer Support"
+      body:"Dear "+r.customer_name+",\n\nThank you for choosing PhishGuard and submitting your request for the "+title+" plan.\n\nWe have received your request and are reviewing the details. Your current plan will remain unchanged until payment has been independently verified and your subscription is approved.\n\nCountry: "+(r.country_name||"Not supplied")+"\nUSD base price: "+money(r.base_amount_usd,"USD")+"\nRequested amount: "+money(r.quoted_amount,r.currency_code||"USD")+"\nPreferred payment method: "+String(r.payment_method||"").replaceAll("_"," ")+"\n\nPlease reply to this email if you need clarification or would like us to confirm the payment instructions before proceeding.\n\nKind regards,\nPhishGuard Customer Support"
     };
   }
   function openComposer(r){
@@ -56,7 +61,7 @@
             : '<span class="muted">Reviewed '+date(r.reviewed_at)+'</span>');
         return '<tr><td>#'+esc(r.id)+'<small>'+date(r.created_at)+'</small></td>'+
           '<td><strong>'+esc(r.customer_name)+'</strong><small>'+esc(r.customer_email)+'</small><small>Account #'+esc(r.user_id)+' · Current: '+esc(r.current_plan)+'</small></td>'+
-          '<td><strong>'+esc(r.plan_id.toUpperCase())+'</strong><small>'+(r.plan_id==="pro"?"$4.99 / month":"$19.99 / 7 months")+'</small></td>'+
+          '<td><strong>'+esc(r.plan_id.toUpperCase())+'</strong><small>'+money(r.base_amount_usd,"USD")+' USD '+(r.plan_id==="pro"?"/ month":"/ 7 months")+'</small><small>Requested: <strong>'+money(r.quoted_amount,r.currency_code||"USD")+'</strong></small><small>'+esc(r.country_name||"—")+' · '+esc(r.currency_code||"USD")+'</small><small>1 USD = '+Number(r.local_exchange_rate||r.exchange_rate||1).toLocaleString(undefined,{maximumFractionDigits:6})+' '+esc(r.local_currency||"USD")+'</small></td>'+
           '<td>'+esc(r.phone_number)+'</td><td>'+esc(r.payment_method.replaceAll("_"," "))+'</td>'+
           '<td>'+esc(r.message||"—")+'</td><td>'+esc(r.status)+'</td><td>'+actions+'</td></tr>';
       }).join(""):'<tr><td colspan="8" class="empty">No subscription requests in this status.</td></tr>';
@@ -105,11 +110,16 @@
         const request=row.requests.find(item=>Number(item.id)===id);
         if(request)openComposer(request);
       }else if(approve){
+        const allRequests=await api("/api/admin/management/subscription-requests?status=&limit=100");
+        const selected=allRequests.requests.find(item=>Number(item.id)===Number(approve.dataset.requestApprove));
+        if(!selected)throw new Error("Subscription request could not be loaded. Refresh and try again.");
         const reference=prompt("Enter the payment transaction reference or a clear record of the manual payment.");
         if(!reference||reference.trim().length<3)return;
-        const amountText=prompt("Enter the actual amount received (numbers only, e.g. 2500):");
+        const suggestedAmount=Number(selected.quoted_amount||selected.base_amount_usd||0).toFixed(2);
+        const amountText=prompt("Enter the actual amount received (numbers only):",suggestedAmount);
         if(!amountText||!Number.isFinite(Number(amountText))||Number(amountText)<=0)return;
-        const currency=(prompt("Enter the 3-letter currency code (e.g. RWF or USD):","RWF")||"").trim().toUpperCase();
+        const suggestedCurrency=selected.currency_code||"USD";
+        const currency=(prompt("Enter the 3-letter currency code (e.g. RWF or USD):",suggestedCurrency)||"").trim().toUpperCase();
         if(!/^[A-Z]{3}$/.test(currency))return;
         if(!confirm("Have you independently verified that "+amountText+" "+currency+" has arrived in your account? Only continue if the money is confirmed."))return;
         await api("/api/admin/management/subscription-requests/"+approve.dataset.requestApprove+"/approve",{
