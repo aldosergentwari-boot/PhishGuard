@@ -716,6 +716,10 @@ def _ensure_subscription_requests(db):
         "exchange_rate_source": "TEXT NOT NULL DEFAULT ''",
         "local_amount": "REAL NOT NULL DEFAULT 0",
         "local_exchange_rate": "REAL NOT NULL DEFAULT 1",
+        "payment_instructions": "TEXT NOT NULL DEFAULT ''",
+        "payment_proof_reference": "TEXT NOT NULL DEFAULT ''",
+        "payment_proof_note": "TEXT NOT NULL DEFAULT ''",
+        "proof_submitted_at": "TEXT",
     }
     for column, definition in additions.items():
         if column not in existing_columns:
@@ -745,8 +749,9 @@ def list_subscription_requests():
             r.created_at,r.updated_at,r.reviewed_at,r.country_code,r.country_name,
             r.local_currency,r.currency_code,r.base_amount_usd,r.quoted_amount,
             r.exchange_rate,r.exchange_rate_updated_at,r.exchange_rate_source,
-            r.local_amount,r.local_exchange_rate,u.is_active,
-            COALESCE(s.plan_id,'free') AS current_plan
+            r.local_amount,r.local_exchange_rate,r.payment_instructions,
+            r.payment_proof_reference,r.payment_proof_note,r.proof_submitted_at,
+            u.is_active,COALESCE(s.plan_id,'free') AS current_plan
             FROM subscription_requests r JOIN users u ON u.id=r.user_id
             LEFT JOIN subscriptions s ON s.id=(SELECT MAX(s2.id) FROM subscriptions s2 WHERE s2.user_id=u.id)
             {where} ORDER BY CASE r.status WHEN 'pending' THEN 0 ELSE 1 END,r.created_at DESC
@@ -754,6 +759,56 @@ def list_subscription_requests():
         total = db.execute(f"SELECT COUNT(*) FROM subscription_requests r JOIN users u ON u.id=r.user_id{where}",args).fetchone()[0]
         pending = db.execute("SELECT COUNT(*) FROM subscription_requests WHERE status='pending'").fetchone()[0]
     return jsonify({"success":True,"requests":[dict(x) for x in rows],"total":total,"pending_count":pending,"limit":limit,"offset":offset})
+
+
+@admin_management_bp.post("/api/admin/management/subscription-requests/<int:request_id>/instructions")
+def send_subscription_payment_instructions(request_id):
+    denied = _guard(True)
+    if denied:
+        return denied
+    data = _json()
+    instructions = data.get("instructions", "")
+    if not isinstance(instructions, str) or not 10 <= len(instructions.strip()) <= 3000:
+        return jsonify({"success": False, "error": "Payment instructions must contain 10–3,000 characters."}), 400
+    stamp = datetime.now(timezone.utc).isoformat()
+    with auth_service.connection() as db:
+        _ensure_tables(db)
+        _ensure_subscription_requests(db)
+        row = db.execute(
+            """SELECT r.id,r.user_id,r.plan_id,r.status,r.payment_method,r.customer_email,u.email
+               FROM subscription_requests r JOIN users u ON u.id=r.user_id WHERE r.id=?""",
+            (request_id,),
+        ).fetchone()
+        if not row:
+            return jsonify({"success": False, "error": "Subscription request not found."}), 404
+        if row["status"] != "pending":
+            return jsonify({"success": False, "error": "Payment instructions can only be sent for pending requests."}), 409
+        if row["customer_email"].strip().lower() != row["email"].strip().lower():
+            return jsonify({"success": False, "error": "Customer email no longer matches the account."}), 409
+        db.execute(
+            "UPDATE subscription_requests SET payment_instructions=?,updated_at=? WHERE id=?",
+            (instructions.strip(), stamp, request_id),
+        )
+        db.execute(
+            """INSERT INTO user_notifications(user_id,title,message,category,created_at)
+               VALUES (?,?,?,?,?)""",
+            (row["user_id"], "Payment instructions are ready",
+             "PhishGuard has sent your payment instructions for subscription request #" +
+             str(request_id) + ". Open this notification's payment instructions link to review them and submit your payment reference.",
+             "payment", stamp),
+        )
+        db.execute(
+            """INSERT INTO admin_inbox_notifications
+               (user_id,event_type,title,message,metadata_json,created_at)
+               VALUES (?,?,?,?,?,?)""",
+            (row["user_id"], "payment_instructions_sent", "Payment instructions sent",
+             "Payment instructions sent to " + row["customer_email"] + " for request #" + str(request_id) + ".",
+             json.dumps({"request_id": request_id, "payment_method": row["payment_method"]}), stamp),
+        )
+        _audit(db, "subscription.payment_instructions_sent", "subscription_request",
+               request_id, "Payment instructions sent for " + row["payment_method"])
+    return jsonify({"success": True, "request_id": request_id,
+                    "payment_url": "/subscription/request/" + str(request_id) + "/payment"}), 200
 
 
 @admin_management_bp.post("/api/admin/management/subscription-requests/<int:request_id>/approve")
