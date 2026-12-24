@@ -707,6 +707,8 @@ function renderHistory(records) {
 
                 <td>${riskMarkup(record)}</td>
 
+                <td>${escapeHtml(displayDetectionMode(record.detection_mode))}</td>
+
                 <td>
                     ${escapeHtml(
                         formatDate(record.scanned_at ?? record.created_at)
@@ -1081,9 +1083,7 @@ function normalizeAnalysis(response) {
 function displayDetectionMode(mode) {
     const normalized = String(mode || '').toUpperCase();
     // PhishGuard is presented as an online service; never expose an offline/hybrid label.
-    return normalized.includes('OFFLINE') || normalized.includes('HYBRID')
-        ? 'ONLINE'
-        : (normalized || 'ONLINE');
+    return !normalized ? '—' : (normalized.includes('OFFLINE') || normalized.includes('HYBRID') ? 'ONLINE' : normalized);
 }
 
 function showScanResult(record) {
