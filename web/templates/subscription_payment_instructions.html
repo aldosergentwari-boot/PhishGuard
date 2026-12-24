@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#080d18"><title>Payment instructions | PhishGuard</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Cpath%20d='M32%204%208%2013v18c0%2015%2010%2026%2024%2031%2014-5%2024-16%2024-31V13z'%20fill='%23c0392b'/%3E%3Cpath%20d='M22%2032l7%207%2013-15'%20fill='none'%20stroke='%23fff'%20stroke-width='6'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=10">
 <style>
-body{min-height:100vh;background:#080d18;color:#edf3fb;display:grid;place-items:center;padding:20px}.payment-shell{width:min(100%,720px);padding:clamp(22px,5vw,40px);border:1px solid #263650;border-radius:20px;background:#111a2b;box-shadow:0 24px 80px #0006}.eyebrow{color:#8fb8ff;font-size:11px;font-weight:800;letter-spacing:2px}.payment-shell h1{margin:10px 0}.muted{color:#aebbd0;line-height:1.65}.instructions{white-space:pre-wrap;overflow-wrap:anywhere;padding:18px;border:1px solid #34506f;border-radius:12px;background:#0b1424;line-height:1.7;margin:20px 0}.payment-form{display:grid;gap:14px;margin-top:24px}.payment-form label{font-size:12px;font-weight:800;color:#aebbd0}.payment-form input,.payment-form textarea{width:100%;padding:13px;border:1px solid #344967;border-radius:9px;background:#0b1424;color:#edf3fb;font:inherit}.payment-form button{padding:14px;border:1px solid #3d75bd;border-radius:10px;background:linear-gradient(135deg,#3678ed,#176477);color:white;font-weight:800;cursor:pointer}.feedback{min-height:24px;color:#aebbd0}.return{display:inline-block;margin-top:18px;color:#9bc7ff}
+body{min-height:100vh;background:#080d18;color:#edf3fb;display:grid;place-items:center;padding:20px}.payment-shell{width:min(100%,720px);padding:clamp(22px,5vw,40px);border:1px solid #263650;border-radius:20px;background:#111a2b;box-shadow:0 24px 80px #0006}.eyebrow{color:#8fb8ff;font-size:11px;font-weight:800;letter-spacing:2px}.payment-shell h1{margin:10px 0}.muted{color:#aebbd0;line-height:1.65}.instructions{white-space:pre-wrap;overflow-wrap:anywhere;padding:18px;border:1px solid #34506f;border-radius:12px;background:#0b1424;line-height:1.7;margin:20px 0}.payment-form{display:grid;gap:14px;margin-top:24px}.payment-form label{font-size:12px;font-weight:800;color:#aebbd0}.payment-form input,.payment-form textarea{width:100%;padding:13px;border:1px solid #344967;border-radius:9px;background:#0b1424;color:#edf3fb;font:inherit}.payment-form button{padding:14px;border:1px solid #3d75bd;border-radius:10px;background:linear-gradient(135deg,#3678ed,#176477);color:white;font-weight:800;cursor:pointer}.feedback{min-height:24px;color:#aebbd0}.return{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;margin-top:24px;padding:0 17px;border:1px solid #344967;border-radius:11px;background:linear-gradient(135deg,#1a2c45,#13243a);color:#dceaff;font-size:13px;font-weight:800;text-decoration:none;box-shadow:0 8px 24px #0003;transition:transform .18s,border-color .18s,background .18s}.return:hover{transform:translateY(-2px);border-color:#5a8bc5;background:linear-gradient(135deg,#233d5d,#17364a);color:#fff}.return:focus-visible{outline:2px solid #6db8ff;outline-offset:3px}
 </style></head>
 <body>
 <main class="payment-shell" data-request-id="{{ details.id }}">
@@ -34,7 +35,7 @@ Submitted: {{ details.proof_submitted_at }}
 {% else %}
 <p class="muted">The PhishGuard owner has not sent payment instructions yet. You will receive a notification here when they are ready.</p>
 {% endif %}
-<a class="return" href="/">Return to PhishGuard</a>
+<a class="return" href="/" aria-label="Return to PhishGuard home"><span aria-hidden="true">←</span> Return to PhishGuard</a>
 </main>
 <script>
 (() => {
