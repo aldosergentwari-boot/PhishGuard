@@ -150,6 +150,10 @@ def _ensure_subscription_request_table(db):
         "exchange_rate_source": "TEXT NOT NULL DEFAULT ''",
         "local_amount": "REAL NOT NULL DEFAULT 0",
         "local_exchange_rate": "REAL NOT NULL DEFAULT 1",
+        "payment_instructions": "TEXT NOT NULL DEFAULT ''",
+        "payment_proof_reference": "TEXT NOT NULL DEFAULT ''",
+        "payment_proof_note": "TEXT NOT NULL DEFAULT ''",
+        "proof_submitted_at": "TEXT",
     }
     for column, definition in additions.items():
         if column not in existing_columns:
@@ -210,7 +214,7 @@ def create_subscription_request():
         return jsonify({"success": False, "error": "Enter your full name (2–80 characters)."}), 400
     if not 7 <= len(phone) <= 24 or not re.fullmatch(r"[+0-9() .-]{7,24}", phone):
         return jsonify({"success": False, "error": "Enter a valid phone number with country code if possible."}), 400
-    if method not in ("mtn_momo", "airtel_money", "bank_transfer", "other"):
+    if method not in ("mtn_momo", "airtel_money", "bank_transfer", "card", "international", "other"):
         return jsonify({"success": False, "error": "Choose a valid preferred payment method."}), 400
     if len(message) > 1000:
         return jsonify({"success": False, "error": "Message must be 1,000 characters or fewer."}), 400
@@ -278,6 +282,77 @@ def create_subscription_request():
         "quote": quote,
         "message": "Your request has been sent to the PhishGuard admin. You can optionally prepare an email separately."
     }), 201
+
+
+@billing_bp.get("/subscription/request/<int:request_id>/payment")
+def subscription_payment_instructions_page(request_id):
+    user_id = session.get("account_id")
+    if not isinstance(user_id, int) or user_id < 1:
+        return redirect("/?auth=login")
+    with auth_service.connection() as db:
+        _ensure_subscription_request_table(db)
+        row = db.execute(
+            """SELECT id,plan_id,customer_name,payment_method,currency_code,quoted_amount,
+                      payment_instructions,payment_proof_reference,payment_proof_note,
+                      proof_submitted_at,status
+               FROM subscription_requests WHERE id=? AND user_id=?""",
+            (request_id, user_id),
+        ).fetchone()
+    if not row:
+        return jsonify({"success": False, "error": "Subscription request not found."}), 404
+    return render_template("subscription_payment_instructions.html", details=dict(row))
+
+
+@billing_bp.post("/api/billing/requests/<int:request_id>/proof")
+def submit_subscription_payment_proof(request_id):
+    user_id = session.get("account_id")
+    if not isinstance(user_id, int) or user_id < 1:
+        return jsonify({"success": False, "error": "Sign in to submit payment details."}), 401
+    data = request.get_json(silent=True)
+    data = data if isinstance(data, dict) else {}
+    reference = str(data.get("payment_reference") or "").strip()
+    note = str(data.get("payment_note") or "").strip()
+    if not 3 <= len(reference) <= 160:
+        return jsonify({"success": False, "error": "Enter a transaction reference or payment confirmation code (3–160 characters)."}), 400
+    if len(note) > 1500:
+        return jsonify({"success": False, "error": "Payment details must be 1,500 characters or fewer."}), 400
+    now = datetime.now(timezone.utc).isoformat()
+    with auth_service.connection() as db:
+        _ensure_subscription_request_table(db)
+        row = db.execute(
+            """SELECT r.id,r.user_id,r.plan_id,r.status,r.payment_instructions,u.email
+               FROM subscription_requests r JOIN users u ON u.id=r.user_id
+               WHERE r.id=? AND r.user_id=? AND u.is_active=1""",
+            (request_id, user_id),
+        ).fetchone()
+        if not row:
+            return jsonify({"success": False, "error": "Subscription request not found."}), 404
+        if row["status"] != "pending":
+            return jsonify({"success": False, "error": "This subscription request is no longer awaiting payment."}), 409
+        if not row["payment_instructions"]:
+            return jsonify({"success": False, "error": "Payment instructions have not been sent by PhishGuard yet."}), 409
+        db.execute(
+            """UPDATE subscription_requests SET payment_proof_reference=?,payment_proof_note=?,
+               proof_submitted_at=?,updated_at=? WHERE id=? AND user_id=?""",
+            (reference, note, now, now, request_id, user_id),
+        )
+        db.execute(
+            """INSERT INTO admin_inbox_notifications
+               (user_id,event_type,title,message,metadata_json,created_at)
+               VALUES (?,?,?,?,?,?)""",
+            (user_id, "payment_proof_submitted", "Payment proof submitted",
+             f"{row['email']} submitted payment reference {reference} for subscription request #{request_id}.",
+             json.dumps({"request_id": request_id, "payment_reference": reference,
+                         "payment_note": note, "plan_id": row["plan_id"]}), now),
+        )
+        db.execute(
+            """INSERT INTO user_notifications(user_id,title,message,category,created_at)
+               VALUES (?,?,?,?,?)""",
+            (user_id, "Payment details submitted",
+             "Your payment reference has been sent to PhishGuard for verification. Your plan will remain unchanged until payment is confirmed.",
+             "payment", now),
+        )
+    return jsonify({"success": True, "message": "Payment details submitted for manual verification."}), 200
 
 
 @billing_bp.get("/subscription/request/<int:request_id>/email")
