@@ -485,6 +485,9 @@ def test_manual_payment_instructions_and_proof_do_not_activate_plan(client, monk
         headers={"X-CSRF-Token": token},
     )
     assert owner.status_code == 201
+    from backend.database.auth_service import auth_service
+    with auth_service.connection() as db:
+        db.execute("UPDATE users SET email_verified=1 WHERE id=1")
     token = _csrf(client)
     customer = client.post(
         "/api/auth/register",
