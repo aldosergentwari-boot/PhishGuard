@@ -81,7 +81,7 @@
   <div class="panel" style="margin-top:14px"><h3>Manual subscription workflow</h3><p class="muted">Customers choose Pro or Business, submit their account details and preferred payment method, and receive payment instructions from the owner. Verify the payment independently before using Approve &amp; activate in Subscription requests. No online checkout, webhook, or payment-provider callback can grant paid access.</p></div>
   <p class="feedback" id="monetizationNote" role="status" aria-live="polite"></p>
 </section>
-<section class="section" id="section-audit"><div class="section-head"><h2 class="icon-heading"><svg class="inline-section-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v5c0 5 3.4 8.5 8 10 4.6-1.5 8-5 8-10V6z"/><path d="m9 12 2 2 4-4"/></svg><span>Owner audit log</span></h2><button class="btn" id="advAuditRefresh">Reload</button></div><div class="panel table-wrap"><table><thead><tr><th>TIME</th><th>OWNER</th><th>ACTION</th><th>TARGET</th><th>DETAILS</th></tr></thead><tbody id="advAudit"></tbody></table></div></section>
+<section class="section" id="section-audit"><div class="section-head"><h2 class="icon-heading"><svg class="inline-section-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v5c0 5 3.4 8.5 8 10 4.6-1.5 8-5 8-10V6z"/><path d="m9 12 2 2 4-4"/></svg><span>Owner audit log</span></h2><button class="btn" id="advAuditRefresh">Reload</button></div><div class="panel table-wrap"><table><thead><tr><th>TIME</th><th>OWNER</th><th>ACTION</th><th>TARGET</th><th>DETAILS</th><th>ACTIONS</th></tr></thead><tbody id="advAudit"></tbody></table></div></section>
 <section class="section" id="section-notifications">
   <div class="section-head"><div><h2 class="icon-heading"><svg class="inline-section-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/></svg><span>Admin notification inbox</span></h2><p>Incoming customer activity and requests sent to the PhishGuard owner</p></div><button class="btn" id="adminInboxRefresh">Refresh inbox</button></div>
   <div id="adminInboxList" class="admin-inbox-list"><div class="panel empty">Loading incoming notifications…</div></div>
@@ -91,7 +91,7 @@
     <footer class="admin-footer"><span>PhishGuard Admin</span><span>Security operations · Owner workspace</span></footer>
   </main>
 </div>
-<script src="/static/js/admin_management.js?v=12"></script>
+<script src="/static/js/admin_management.js?v=13"></script>
 <script>
 let csrfToken="";
 const $=id=>document.getElementById(id);
