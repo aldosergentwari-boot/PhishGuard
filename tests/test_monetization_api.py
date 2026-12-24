@@ -447,3 +447,137 @@ def test_currency_quote_uses_usd_when_local_exchange_rate_is_unavailable(client,
     )
     assert local_response.status_code == 400
     assert "select USD instead" in local_response.get_json()["error"]
+
+
+def test_manual_payment_methods_include_card_and_international(client):
+    token = _csrf(client)
+    registered = client.post(
+        "/api/auth/register",
+        json={"email": "methods@example.com", "password": "correct horse battery"},
+        headers={"X-CSRF-Token": token},
+    )
+    assert registered.status_code == 201
+    for method in ("card", "international"):
+        token = _csrf(client)
+        response = client.post(
+            "/api/billing/requests",
+            json={"plan_id": "pro", "customer_name": "Payment Customer",
+                  "phone_number": "+250788123456", "payment_method": method,
+                  "country_code": "US", "currency_code": "USD"},
+            headers={"X-CSRF-Token": token},
+        )
+        assert response.status_code == 201
+        # The first request remains pending, so cancel it before testing the next method.
+        from backend.database.auth_service import auth_service
+        with auth_service.connection() as db:
+            db.execute("UPDATE subscription_requests SET status='cancelled' WHERE user_id=1 AND status='pending'")
+
+
+def test_manual_payment_instructions_and_proof_do_not_activate_plan(client, monkeypatch):
+    monkeypatch.setenv("PHISHGUARD_OWNER_EMAIL", "owner@example.com")
+    token = _csrf(client)
+    owner = client.post(
+        "/api/auth/register",
+        json={"email": "owner@example.com", "password": "correct horse battery"},
+        headers={"X-CSRF-Token": token},
+    )
+    assert owner.status_code == 201
+    token = _csrf(client)
+    customer = client.post(
+        "/api/auth/register",
+        json={"email": "proof-customer@example.com", "password": "correct horse battery"},
+        headers={"X-CSRF-Token": token},
+    )
+    assert customer.status_code == 201
+    token = _csrf(client)
+    requested = client.post(
+        "/api/billing/requests",
+        json={"plan_id": "pro", "customer_name": "Proof Customer",
+              "phone_number": "+250788123456", "payment_method": "mtn_momo",
+              "country_code": "US", "currency_code": "USD"},
+        headers={"X-CSRF-Token": token},
+    )
+    assert requested.status_code == 201
+    request_id = requested.get_json()["request_id"]
+
+    # Only the owner can send instructions.
+    with client.session_transaction() as sess:
+        sess.pop("account_id", None)
+        sess.pop("account_email", None)
+        sess.pop("session_version", None)
+        sess["phishguard_admin_user_id"] = 1
+        sess["phishguard_admin_email"] = "owner@example.com"
+        sess["phishguard_admin_session_version"] = 0
+    instructions = client.post(
+        f"/api/admin/management/subscription-requests/{request_id}/instructions",
+        json={"instructions": "MTN MoMo number: [owner enters verified number]. Account name: [verified recipient]."},
+        headers={"X-CSRF-Token": token},
+    )
+    assert instructions.status_code == 200
+    assert instructions.get_json()["payment_url"] == f"/subscription/request/{request_id}/payment"
+
+    # Switch back to the customer account and confirm the private action link.
+    with client.session_transaction() as sess:
+        sess.pop("phishguard_admin_user_id", None)
+        sess.pop("phishguard_admin_email", None)
+        sess.pop("phishguard_admin_session_version", None)
+        sess["account_id"] = 2
+        sess["account_email"] = "proof-customer@example.com"
+        sess["session_version"] = 0
+    notification_data = client.get("/api/account/notifications").get_json()
+    payment_notice = next(item for item in notification_data["notifications"]
+                          if item["title"] == "Payment instructions are ready")
+    assert payment_notice["action_url"] == f"/subscription/request/{request_id}/payment"
+    assert client.get(payment_notice["action_url"]).status_code == 200
+
+    token = _csrf(client)
+    proof = client.post(
+        f"/api/billing/requests/{request_id}/proof",
+        json={"payment_reference": "MTN-TXN-908172", "payment_note": "Transfer sent from my registered number."},
+        headers={"X-CSRF-Token": token},
+    )
+    assert proof.status_code == 200
+    assert client.get("/api/billing/me").get_json()["plan"]["plan_id"] == "free"
+
+    from backend.database.auth_service import auth_service
+    with auth_service.connection() as db:
+        row = db.execute(
+            "SELECT payment_proof_reference,payment_proof_note,proof_submitted_at FROM subscription_requests WHERE id=?",
+            (request_id,),
+        ).fetchone()
+        inbox = db.execute(
+            "SELECT event_type FROM admin_inbox_notifications WHERE event_type='payment_proof_submitted' AND user_id=2"
+        ).fetchone()
+    assert row["payment_proof_reference"] == "MTN-TXN-908172"
+    assert row["payment_proof_note"] == "Transfer sent from my registered number."
+    assert row["proof_submitted_at"]
+    assert inbox["event_type"] == "payment_proof_submitted"
+
+
+def test_payment_proof_cannot_be_submitted_before_instructions_or_for_another_user(client):
+    token = _csrf(client)
+    registered = client.post(
+        "/api/auth/register",
+        json={"email": "proof-owner@example.com", "password": "correct horse battery"},
+        headers={"X-CSRF-Token": token},
+    )
+    assert registered.status_code == 201
+    token = _csrf(client)
+    requested = client.post(
+        "/api/billing/requests",
+        json={"plan_id": "business", "customer_name": "Proof Owner",
+              "phone_number": "+250788123456", "payment_method": "bank_transfer",
+              "country_code": "US", "currency_code": "USD"},
+        headers={"X-CSRF-Token": token},
+    )
+    assert requested.status_code == 201
+    request_id = requested.get_json()["request_id"]
+    token = _csrf(client)
+    response = client.post(
+        f"/api/billing/requests/{request_id}/proof",
+        json={"payment_reference": "BANK-REF-123"},
+        headers={"X-CSRF-Token": token},
+    )
+    assert response.status_code == 409
+    assert client.get(f"/subscription/request/{request_id}/payment").status_code == 200
+    assert client.get(f"/subscription/request/{request_id + 1}/payment").status_code == 404
