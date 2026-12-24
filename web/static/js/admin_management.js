@@ -74,7 +74,7 @@
   }
   async function subscriptions(){
     const d=await api("/api/admin/management/subscriptions?limit=100");
-    $("advSubscriptions").innerHTML=d.subscriptions.length?d.subscriptions.map(s=>'<tr><td>'+esc(s.id)+'</td><td>'+esc(s.email)+'</td><td>'+esc(s.plan_id)+'</td><td>'+esc(s.status)+'</td><td>'+dt(s.started_at)+'</td><td>'+dt(s.current_period_end)+'</td><td>'+(s.status==="active"&&s.plan_id!=="free"?'<button class="btn" data-cancel-sub="'+s.id+'">Cancel</button>':"—")+'</td></tr>').join(""):'<tr><td colspan="7" class="empty">No subscriptions.</td></tr>';
+    $("advSubscriptions").innerHTML=d.subscriptions.length?d.subscriptions.map(s=>'<tr><td>'+esc(s.id)+'</td><td>'+esc(s.email)+'</td><td>'+esc(s.plan_id)+'</td><td>'+esc(s.status)+'</td><td>'+dt(s.started_at)+'</td><td>'+dt(s.current_period_end)+'</td><td>'+'<button class="btn danger" data-delete-sub="'+s.id+'">Delete</button>'+'</td></tr>').join(""):'<tr><td colspan="7" class="empty">No subscriptions.</td></tr>';
   }
   async function monetization(){
     const d=await api("/api/admin/management/monetization");
@@ -126,6 +126,11 @@
     const actions={ "advanced-users":users,"advanced-payments":payments,"analytics":analytics,"subscriptions":subscriptions,"monetization":monetization,"audit":audit,"notifications":adminInbox };
     if(actions[name])try{await actions[name]();}catch(e){alert(e.message);}
   }
+  $("advSubscriptionsDeleteAll")?.addEventListener("click",async()=>{
+    if(!confirm("Permanently delete every subscription lifecycle record? Users without an active subscription will fall back to the Free plan. This cannot be undone."))return;
+    try{await api("/api/admin/management/subscriptions/delete-all",{method:"POST"});await subscriptions();alert("All subscription lifecycle records deleted.");}
+    catch(e){alert(e.message);}
+  });
   $("advAuditDeleteAll")?.addEventListener("click",async()=>{
     if(!confirm("Delete all existing audit log entries? A new audit entry will be kept to record this action."))return;
     try{await api("/api/admin/management/audit/delete-all",{method:"POST"});await audit();alert("Audit log cleared.");}
@@ -215,6 +220,11 @@
       if(t.dataset.payment){
         const d=await api("/api/admin/management/payments/"+t.dataset.payment);
         alert(JSON.stringify(d.payment,null,2));
+      }
+      if(t.dataset.deleteSub){
+        if(!confirm("Permanently delete this subscription record? The account may fall back to the Free plan."))return;
+        await api("/api/admin/management/subscriptions/"+t.dataset.deleteSub+"/delete",{method:"POST"});
+        await subscriptions();
       }
       if(t.dataset.cancelSub){
         const reason=prompt("Reason for cancelling this subscription (required):"); if(!reason)return;
