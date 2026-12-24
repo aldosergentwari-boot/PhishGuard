@@ -40,7 +40,7 @@ const state = {
     searchTimer: null,
     lastHistoryRecords: [],
     lastOverviewRecords: [],
-    onlineMode: false,      // Offline-first: online checks require an explicit choice
+    onlineMode: true,       // PhishGuard uses the online security service
     internet: null,         // true / false once /api/status has answered
     authenticated: false,
     account: null,
@@ -1242,7 +1242,7 @@ async function handleScanSubmit(event) {
             method: 'POST',
             body: JSON.stringify({
                 url,
-                mode: state.onlineMode ? 'online' : 'offline'
+                mode: 'online'
             })
         });
 
@@ -1790,10 +1790,10 @@ function loadModePreference() {
     try {
         const saved = window.localStorage.getItem(MODE_STORAGE_KEY);
 
-        // Offline is the default; only an explicit "online" enables lookups.
-        state.onlineMode = saved !== 'offline';
+        // PhishGuard always uses online security checks.
+        state.onlineMode = true; // Always use the online security service.
     } catch {
-        state.onlineMode = false;
+        state.onlineMode = true;
     }
 }
 
@@ -1801,7 +1801,7 @@ function saveModePreference() {
     try {
         window.localStorage.setItem(
             MODE_STORAGE_KEY,
-            state.onlineMode ? 'online' : 'offline'
+            'online'
         );
     } catch {
         /* storage can be blocked; the switch still works for this visit */
@@ -1824,7 +1824,7 @@ function renderModeUI() {
 
     if (!online) {
         text = 'SERVICE UNAVAILABLE';
-        cssClass = 'mode-offline';
+        cssClass = 'mode-fallback';
         hintText = 'Connect to the PhishGuard security service to analyze URLs and retrieve current threat intelligence.';
         sidebarText = 'Security service connection required';
     } else if (noInternet) {
@@ -1874,8 +1874,7 @@ async function refreshServiceStatus() {
     catch (_) { update(false); }
 }
 async function refreshInternetStatus() {
-    // Respect an explicit Offline preference; otherwise detect connectivity on startup.
-    // Do not even call the local status endpoint while Offline mode is active.
+    // Check the online security service connection on startup.
     if (!state.onlineMode) {
         state.internet = false;
         renderModeUI();
