@@ -324,17 +324,13 @@ def create_app():
         valid_support_email = bool(
             re.fullmatch(r"[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+", configured_support_email)
         )
-        support_email = (
-            configured_support_email
-            if valid_support_email
-            else "Official support email not configured yet."
-        )
+        support_email = configured_support_email if valid_support_email else "aldosergentwari@gmail.com"
         return render_template(
             "legal.html",
             page_title=page_title,
             page_description=page_description,
             sections=sections,
-            updated_date="November 27, 2026",
+            updated_date="December 24, 2026",
             support_email=support_email,
             show_setup_notice=not valid_support_email,
         )
@@ -360,10 +356,10 @@ def create_app():
                     ],
                 },
                 {
-                    "heading": "Offline and online scanning",
+                    "heading": "URL analysis and third-party services",
                     "paragraphs": [
-                        "In Offline mode, URL analysis uses the model and local rules available to the PhishGuard application server. The submitted URL is not sent to external online reputation providers by that scan mode. The browser may still communicate with the PhishGuard server for authentication, scan processing, history, account limits and other enabled application features; Offline mode does not mean that the entire website runs without a network connection.",
-                        "If you deliberately enable Online mode and the relevant providers are configured, PhishGuard may send the submitted URL to Google Safe Browsing and URLhaus for reputation checks. Domain-age checks send the domain name to RDAP. The OpenPhish community feed is downloaded by the service and compared locally. Those providers process requests under their own terms and privacy practices.",
+                        "PhishGuard processes submitted URLs through its configured detection service, machine-learning model, local intelligence and any enabled third-party reputation providers. The specific checks available may vary with service configuration and provider availability.",
+                        "When third-party reputation checks are used, the submitted URL or relevant domain information may be sent to providers such as Google Safe Browsing and URLhaus; domain-age lookups may send the domain name to RDAP. The OpenPhish community feed may be downloaded by the service and compared locally. Each provider processes information under its own terms and privacy practices.",
                     ],
                 },
                 {
@@ -385,7 +381,7 @@ def create_app():
                     "heading": "Retention and your choices",
                     "paragraphs": [
                         "Account, profile, scan-history, scan-usage and security records are retained for as long as reasonably necessary to operate the service, enforce monthly limits, investigate abuse, maintain audit trails and meet payment or legal obligations. Retention periods may vary by record type and deployment. Deleting a browser session does not delete server-side records.",
-                        "You can use Offline mode to avoid sending scanned URLs to external reputation providers. You may update profile details through your account where those controls are available. For privacy questions or requests concerning personal information, contact the service using the official support address shown below. Requests may be subject to identity verification and applicable legal requirements.",
+                        "You may update your username and profile picture through My Account where those controls are available. You may also request assistance with account or personal-information matters using the support address shown below. Requests may be subject to identity verification and applicable legal requirements.",
                     ],
                 },
                 {
@@ -429,7 +425,7 @@ def create_app():
                     "heading": "Plans, billing, and cancellation",
                     "paragraphs": [
                         "The Free plan is available at no charge and has usage limits displayed in the application. Paid plans and their current prices and limits are displayed on the pricing page.",
-                        "Paid checkout is currently unavailable while the approved UrubutoPay merchant integration is completed. Legacy Flutterwave and PalmKash routes are retained only to verify and audit historical transactions; they cannot be selected for new purchases. Once paid checkout is enabled, subscription access will be granted only after server-side verification of a successful payment. Automatic recurring billing is not currently enabled, and manual renewal terms will be displayed before a customer confirms any future purchase.",
+                        "New Pro and Business subscriptions use a manual request workflow. A signed-in customer submits a subscription request and selects a preferred payment arrangement. The owner then contacts the customer with payment instructions. The customer may submit a transaction reference and supporting text; the owner independently verifies receipt of funds and manually approves or changes the subscription in the owner dashboard. A request or submitted reference alone does not activate a paid plan. PhishGuard does not provide automated checkout or recurring payment processing through this workflow.",
                         "Refunds, cancellation, and payment disputes are subject to the payment provider's rules and applicable consumer-protection laws. The site owner must publish a clear refund and cancellation process before accepting public payments.",
                         "Monthly scan allowances are based on the plan shown in your account. The service owner may apply an individual account limit or grant additional bonus scans for support or operational reasons. Bonus scans are added to the applicable monthly limit and may expire at the date shown by the service. A customized account limit remains in effect until it is changed or reset. Scan counters use the UTC calendar month unless the application states otherwise.",
                     ],
@@ -477,7 +473,7 @@ def create_app():
                 {
                     "heading": "Third-party intelligence",
                     "paragraphs": [
-                        "Online reputation checks depend on external providers and may be unavailable, delayed, incomplete, or subject to their own terms. When Online mode is enabled, submitted URL or domain information may be shared with the providers described in the Privacy Policy.",
+                        "Third-party reputation checks depend on external providers and may be unavailable, delayed, incomplete, or subject to their own terms. When those checks are used, submitted URL or domain information may be shared with the providers described in the Privacy Policy.",
                         "An ordinary URL scan analyzes the submitted address and available reputation signals; it is not a full penetration test, malware sandbox, content review or certification of the destination website. Do not treat a successful scan as permission to open an unfamiliar link or enter sensitive information.",
                     ],
                 },
