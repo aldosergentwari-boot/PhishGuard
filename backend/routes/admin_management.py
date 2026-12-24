@@ -765,7 +765,7 @@ def approve_subscription_request(request_id):
     reference = data.get("payment_reference","")
     note = data.get("admin_note","")
     payment_amount = data.get("payment_amount")
-    payment_currency = data.get("payment_currency", "USD")
+    payment_currency = data.get("payment_currency")
     if confirmed is not True:
         return jsonify({"success":False,"error":"Confirm that you independently verified the payment before activating this subscription."}),400
     if not isinstance(reference,str) or len(reference.strip())<3 or len(reference)>120:
@@ -785,7 +785,9 @@ def approve_subscription_request(request_id):
         if not row["is_active"] or row["customer_email"].lower() != row["email"].lower():
             return jsonify({"success":False,"error":"Customer account is inactive or no longer matches the request."}),409
         if payment_amount is None:
-            payment_amount = {"pro": 7.45, "business": 24.45}[row["plan_id"]]
+            payment_amount = row["quoted_amount"] or {"pro": 7.45, "business": 24.45}[row["plan_id"]]
+        if payment_currency is None or not str(payment_currency).strip():
+            payment_currency = row["currency_code"] or "USD"
         try:
             payment_amount = float(payment_amount)
         except (TypeError, ValueError):
