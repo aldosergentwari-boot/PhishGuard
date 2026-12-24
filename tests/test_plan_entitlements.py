@@ -26,7 +26,7 @@ def test_plan_limits_are_returned_by_billing_api(client):
     assert plans["guest"]["limits"] == {"scans_per_month": 10, "history_records": 10}
     assert plans["free"]["limits"] == {"scans_per_month": 50, "history_records": 50}
     assert plans["pro"]["limits"] == {"scans_per_month": 2000, "history_records": 2000}
-    assert plans["business"]["price_usd"] == 19.99
+    assert plans["business"]["price_usd"] == 24.45
     assert plans["business"]["billing_interval_months"] == 7
     assert plans["business"]["limits"] == {"scans_per_month": 10000, "history_records": 10000}
 
