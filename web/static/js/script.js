@@ -559,6 +559,8 @@ function renderRecentScans(records) {
                     </span>
                 </td>
 
+                <td>${displayDetectionMode(record.detection_mode)}</td>
+
                 <td>
                     ${escapeHtml(formatDate(record.scanned_at ?? record.created_at))}
                 </td>
@@ -678,7 +680,7 @@ function renderHistory(records) {
     if (!records.length) {
         tbody.innerHTML = `
             <tr>
-                <td colspan="6" class="empty-cell">
+                <td colspan="7" class="empty-cell">
                     No matching scan records found.
                 </td>
             </tr>
@@ -1076,6 +1078,14 @@ function normalizeAnalysis(response) {
 }
 
 
+function displayDetectionMode(mode) {
+    const normalized = String(mode || '').toUpperCase();
+    // PhishGuard is presented as an online service; never expose an offline/hybrid label.
+    return normalized.includes('OFFLINE') || normalized.includes('HYBRID')
+        ? 'ONLINE'
+        : (normalized || 'ONLINE');
+}
+
 function showScanResult(record) {
     const prediction = getPrediction(record);
 
@@ -1156,6 +1166,10 @@ function showScanResult(record) {
 
     if ($('scanId')) {
         $('scanId').textContent = record.scan_id ?? record.id ?? '—';
+    }
+
+    if ($('detectionMode')) {
+        $('detectionMode').textContent = displayDetectionMode(record.detection_mode);
     }
 
     const indicatorsList = $('indicatorsList');
@@ -1334,6 +1348,7 @@ async function exportHistoryCsv() {
             'prediction',
             'risk_score',
             'confidence',
+            'detection_mode',
             'scanned_at'
         ];
 
@@ -1738,7 +1753,7 @@ function bindEvents() {
 
 const HISTORY_COLUMNS = [
     'SCAN ID', 'URL / DOMAIN', 'CLASSIFICATION',
-    'RISK SCORE', 'DATE', 'ACTION'
+    'RISK SCORE', 'DETECTION MODE', 'DATE', 'ACTION'
 ];
 
 const RECENT_COLUMNS = ['URL / DOMAIN', 'RESULT', 'RISK', 'TIME'];
@@ -1768,7 +1783,7 @@ function setSidebar(open) {
 }
 
 /* =========================================
-   ONLINE / OFFLINE MODE
+   SECURITY SERVICE CONNECTION
 ========================================= */
 
 function loadModePreference() {
@@ -1808,19 +1823,19 @@ function renderModeUI() {
     let sidebarText;
 
     if (!online) {
-        text = 'OFFLINE MODE';
+        text = 'SERVICE UNAVAILABLE';
         cssClass = 'mode-offline';
-        hintText = 'Connect to the PhishGuard service to analyze URLs and retrieve current threat intelligence.';
+        hintText = 'Connect to the PhishGuard security service to analyze URLs and retrieve current threat intelligence.';
         sidebarText = 'Security service connection required';
     } else if (noInternet) {
-        text = 'ONLINE MODE · NO INTERNET';
+        text = 'SERVICE UNAVAILABLE';
         cssClass = 'mode-fallback';
         hintText = 'The PhishGuard service is currently unreachable. Check your connection and try again.';
         sidebarText = 'Security service unavailable';
     } else {
         text = 'ONLINE MODE';
         cssClass = 'mode-online';
-        hintText = 'Online mode: each scan also checks a live phishing feed ' +
+        hintText = 'Each scan also checks a live phishing feed ' +
             'and the domain\u2019s registration age (to catch brand-new sites). ' +
             'The page is never opened. Only the domain name is sent for the ' +
             'age check; if API keys are set, Google Safe Browsing and ' +
@@ -2135,7 +2150,7 @@ function renderNotifications(items, unreadCount) {
             (typeof item.action_url === 'string' && /^\/subscription\/request\/\d+\/payment$/.test(item.action_url)
                 ? '<p><a class="text-button" href="' + escapeHtml(item.action_url) + '">View payment instructions / submit proof</a></p>' : '') +
             '<div class="account-notification-footer"><time>' +
-            escapeHtml(when) + '</time><span class="account-notification-actions">' + (item.id === 'account-unverified-local' ? '<button class="text-button" type="button" onclick="document.getElementById(\\'resendVerification\\')?.click()">Send verification link</button>' : '') + (unread
+            escapeHtml(when) + '</time><span class="account-notification-actions">' + (item.id === 'account-unverified-local' ? '<button class="text-button" type="button" onclick="document.getElementById(\'resendVerification\')?.click()">Send verification link</button>' : '') + (unread
                 ? '<button class="text-button" type="button" data-notification-read="' + escapeHtml(item.id) + '">Mark as read</button>'
                 : '<span class="notification-read-label">Read</span>') + (Number.isInteger(Number(item.id)) ? '<button class="text-button notification-delete-button" type="button" data-notification-delete="' + escapeHtml(item.id) + '">Delete</button>' : '') + '</span></div></article>';
     }).join('');
