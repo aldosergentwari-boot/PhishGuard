@@ -333,3 +333,9 @@ table{width:100%;border-collapse:separate;border-spacing:0;white-space:normal}th
 /* Audit log deletion action */
 .audit-delete-button{color:#ff9cab!important;border-color:rgba(255,135,155,.25)}
 .audit-delete-button:hover{background:rgba(255,135,155,.10)}
+
+/* Admin section action alignment and destructive actions */
+.section-head .section-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-left:auto}
+.section-head .section-actions .btn.danger{background:#b42336!important;border:1px solid #e04455!important;color:#fff!important;box-shadow:0 5px 16px rgba(180,35,54,.22)}
+.section-head .section-actions .btn.danger:hover{background:#d12d43!important}
+@media(max-width:680px){.section-head .section-actions{width:100%;justify-content:flex-end}}
