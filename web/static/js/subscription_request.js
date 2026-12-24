@@ -65,10 +65,12 @@
       $("quotePayable").textContent = "Amount requested: " +
         formatMoney(quote.amount, quote.currency_code) + " " + quote.currency_code;
       $("quoteValues").hidden = false;
-      $("quoteStatus").textContent = "USD remains the fixed base price. The converted amount is an estimate locked when you submit your request.";
+      $("quoteStatus").textContent = "USD remains the fixed base price. The converted amount is locked when you submit your request.";
+      return quote;
     } catch (error) {
-      if (sequence !== quoteSequence) return;
+      if (sequence !== quoteSequence) return null;
       $("quoteStatus").textContent = error.message;
+      return null;
     }
   }
 
@@ -139,6 +141,16 @@
     button.disabled = true;
     $("feedback").textContent = "Submitting your request to the PhishGuard admin…";
     try {
+      const currentQuote = await refreshQuote();
+      if (!currentQuote) throw new Error("A current subscription quote is required before submitting.");
+      const amountLabel = formatMoney(currentQuote.amount, currentQuote.currency_code);
+      if (!window.confirm("You are requesting the " + currentQuote.plan_id.toUpperCase() +
+          " plan for " + amountLabel + ". Base price: " +
+          formatMoney(currentQuote.base_amount_usd, "USD") +
+          ". Continue with this locked quote?")) {
+        button.disabled = false;
+        return;
+      }
       if (!csrfToken) await loadCsrf();
       const response = await fetch("/api/billing/requests", {
         method:"POST",
