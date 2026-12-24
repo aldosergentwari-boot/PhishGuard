@@ -257,6 +257,9 @@ def test_only_owner_can_approve_after_confirming_verified_payment(client, monkey
         headers={"X-CSRF-Token": token},
     )
     assert owner.status_code == 201
+    from backend.database.auth_service import auth_service
+    with auth_service.connection() as db:
+        db.execute("UPDATE users SET email_verified=1 WHERE id=1")
     token = _csrf(client)
     customer = client.post(
         "/api/auth/register",
