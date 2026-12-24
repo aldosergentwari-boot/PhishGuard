@@ -692,8 +692,32 @@ def _ensure_subscription_requests(db):
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL,
         reviewed_at TEXT,
-        reviewed_by INTEGER REFERENCES users(id)
+        reviewed_by INTEGER REFERENCES users(id),
+        country_code TEXT NOT NULL DEFAULT 'US',
+        country_name TEXT NOT NULL DEFAULT 'United States',
+        local_currency TEXT NOT NULL DEFAULT 'USD',
+        currency_code TEXT NOT NULL DEFAULT 'USD',
+        base_amount_usd REAL NOT NULL DEFAULT 0,
+        quoted_amount REAL NOT NULL DEFAULT 0,
+        exchange_rate REAL NOT NULL DEFAULT 1,
+        exchange_rate_updated_at TEXT NOT NULL DEFAULT '',
+        exchange_rate_source TEXT NOT NULL DEFAULT ''
     )""")
+    existing_columns = {row["name"] for row in db.execute("PRAGMA table_info(subscription_requests)").fetchall()}
+    additions = {
+        "country_code": "TEXT NOT NULL DEFAULT 'US'",
+        "country_name": "TEXT NOT NULL DEFAULT 'United States'",
+        "local_currency": "TEXT NOT NULL DEFAULT 'USD'",
+        "currency_code": "TEXT NOT NULL DEFAULT 'USD'",
+        "base_amount_usd": "REAL NOT NULL DEFAULT 0",
+        "quoted_amount": "REAL NOT NULL DEFAULT 0",
+        "exchange_rate": "REAL NOT NULL DEFAULT 1",
+        "exchange_rate_updated_at": "TEXT NOT NULL DEFAULT ''",
+        "exchange_rate_source": "TEXT NOT NULL DEFAULT ''",
+    }
+    for column, definition in additions.items():
+        if column not in existing_columns:
+            db.execute(f"ALTER TABLE subscription_requests ADD COLUMN {column} {definition}")
     db.execute("CREATE INDEX IF NOT EXISTS idx_subscription_requests_status ON subscription_requests(status,created_at DESC)")
 
 
@@ -716,7 +740,9 @@ def list_subscription_requests():
         _ensure_subscription_requests(db)
         rows = db.execute(f"""SELECT r.id,r.user_id,r.plan_id,r.customer_name,r.customer_email,
             r.phone_number,r.payment_method,r.message,r.status,r.admin_note,r.payment_reference,
-            r.created_at,r.updated_at,r.reviewed_at,u.is_active,
+            r.created_at,r.updated_at,r.reviewed_at,r.country_code,r.country_name,
+            r.local_currency,r.currency_code,r.base_amount_usd,r.quoted_amount,
+            r.exchange_rate,r.exchange_rate_updated_at,r.exchange_rate_source,u.is_active,
             COALESCE(s.plan_id,'free') AS current_plan
             FROM subscription_requests r JOIN users u ON u.id=r.user_id
             LEFT JOIN subscriptions s ON s.id=(SELECT MAX(s2.id) FROM subscriptions s2 WHERE s2.user_id=u.id)
@@ -756,7 +782,7 @@ def approve_subscription_request(request_id):
         if not row["is_active"] or row["customer_email"].lower() != row["email"].lower():
             return jsonify({"success":False,"error":"Customer account is inactive or no longer matches the request."}),409
         if payment_amount is None:
-            payment_amount = {"pro": 4.99, "business": 19.99}[row["plan_id"]]
+            payment_amount = {"pro": 7.45, "business": 24.45}[row["plan_id"]]
         try:
             payment_amount = float(payment_amount)
         except (TypeError, ValueError):
