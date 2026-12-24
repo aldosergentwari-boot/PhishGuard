@@ -35,9 +35,6 @@
         <div class="legal-eyebrow">PHISHGUARD POLICY CENTER</div>
         <h1>{{ page_title }}</h1>
         <p class="legal-updated">Last updated: {{ updated_date }}</p>
-        {% if show_setup_notice %}
-        <div class="legal-notice">Before public launch, the site owner must configure an official support email using the PUBLIC_SUPPORT_EMAIL environment variable and review this policy for the business's operating country and applicable laws.</div>
-        {% endif %}
         {% for section in sections %}
         <section class="legal-section">
             <h2>{{ section.heading }}</h2>
@@ -51,11 +48,7 @@
         {% endfor %}
         <div class="legal-notice">
             Contact:
-            {% if show_setup_notice %}
-            <span>{{ support_email }}</span>
-            {% else %}
             <a href="mailto:{{ support_email }}">{{ support_email }}</a>
-            {% endif %}
         </div>
         <nav class="legal-links" aria-label="Other legal pages">
             <a href="/privacy">Privacy Policy</a>
