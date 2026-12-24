@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=16">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=17">
     <!-- AdSense is loaded dynamically only after server approval and CMP consent. -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/cyber-dashboard.css') }}?v=5">
 </head>
@@ -94,7 +94,14 @@
                     <span class="status-indicator" id="serviceStatusDot"></span>
                     <span id="serviceStatusText">CHECKING SERVICE</span>
                 </div>
-                <button type="button" class="profile-avatar" id="profileAccount" data-goto="account" aria-label="Open account">PG</button>
+                <div class="profile-menu-wrap">
+                    <button type="button" class="profile-avatar" id="profileAccount" aria-label="Open profile menu" aria-haspopup="true" aria-expanded="false">PG</button>
+                    <div class="profile-dropdown" id="profileDropdown" hidden>
+                        <button type="button" class="profile-dropdown-account" id="profileMenuAccount"><span class="profile-dropdown-icon">◎</span><span>My Account</span><span class="profile-dropdown-arrow">↗</span></button>
+                        <div class="profile-dropdown-divider" aria-hidden="true"></div>
+                        <button type="button" class="profile-dropdown-logout" id="profileMenuLogout"><span aria-hidden="true">⇥</span> Log Out</button>
+                    </div>
+                </div>
             </div>
         </header>
 
@@ -557,10 +564,7 @@
                         <div><span class="account-label">ACCOUNT UPDATES</span><strong>Notifications</strong><p>Read new messages and account updates in your notification centre.</p></div>
                         <button class="secondary-button" type="button" data-goto="notifications">Open notifications</button>
                     </div>
-                    <div class="account-actions">
-                        <button class="secondary-button" type="button" id="accountViewPlans">View plans</button>
-                        <button class="text-button" type="button" id="accountLogout">Sign out</button>
-                    </div>
+                    <div class="account-actions"><button class="secondary-button" type="button" id="accountViewPlans">View plans</button></div>
                     <p class="account-feedback" id="accountFeedbackSigned" role="status" aria-live="polite"></p>
                 </div>
             </section>
