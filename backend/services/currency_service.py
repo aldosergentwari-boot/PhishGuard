@@ -135,15 +135,16 @@ def build_subscription_quote(plan_id, country_code, currency_code=None):
         raise ValueError("Choose USD or the selected country's local currency.")
 
     rate_data = get_usd_rates()
-    rate = float(rate_data["rates"].get(local_currency, 0) or 0)
-    if chosen_currency == "USD":
-        rate = 1.0
-    elif rate <= 0:
+    local_rate = float(rate_data["rates"].get(local_currency, 0) or 0)
+    if local_currency != "USD" and local_rate <= 0:
         raise ValueError(f"A current exchange rate for {local_currency} is not available. Please try again later.")
 
     base_amount = Decimal(str(PLANS[plan_id]["price_usd"]))
-    converted = (base_amount * Decimal(str(rate))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-    amount = base_amount if chosen_currency == "USD" else converted
+    local_amount = (base_amount * Decimal(str(local_rate))).quantize(
+        Decimal("0.01"), rounding=ROUND_HALF_UP
+    )
+    chosen_rate = 1.0 if chosen_currency == "USD" else local_rate
+    amount = base_amount if chosen_currency == "USD" else local_amount
     return {
         "plan_id": plan_id,
         "country_code": country_code,
@@ -152,7 +153,9 @@ def build_subscription_quote(plan_id, country_code, currency_code=None):
         "currency_code": chosen_currency,
         "base_amount_usd": float(base_amount),
         "amount": float(amount),
-        "exchange_rate": float(rate),
+        "local_amount": float(local_amount),
+        "exchange_rate": float(chosen_rate),
+        "local_exchange_rate": float(local_rate),
         "exchange_rate_updated_at": rate_data["updated_at"],
         "exchange_rate_source": rate_data["source"],
     }
