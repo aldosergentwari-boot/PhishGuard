@@ -46,7 +46,7 @@
   async function load(){
     const body=$("subscriptionRequestsTable");
     if(!body)return;
-    body.innerHTML='<tr><td colspan="8" class="empty">Loading requests…</td></tr>';
+    if(!body.querySelector("tr"))body.innerHTML='<tr><td colspan="8" class="empty">Loading requests…</td></tr>';
     try{
       const status=$("subscriptionRequestStatus")?.value ?? "pending";
       const query=new URLSearchParams({limit:"100",status});
@@ -60,11 +60,11 @@
           (r.status==="pending"
             ? '<button class="btn primary" data-request-approve="'+r.id+'">Approve & activate</button> <button class="btn" data-request-reject="'+r.id+'">Reject</button>'
             : '<span class="muted">Reviewed '+date(r.reviewed_at)+'</span>');
-        return '<tr><td>#'+esc(r.id)+'<small>'+date(r.created_at)+'</small></td>'+
-          '<td><strong>'+esc(r.customer_name)+'</strong><small>'+esc(r.customer_email)+'</small><small>Account #'+esc(r.user_id)+' · Current: '+esc(r.current_plan)+'</small></td>'+
-          '<td><strong>'+esc(r.plan_id.toUpperCase())+'</strong><small>'+money(r.base_amount_usd,"USD")+' USD '+(r.plan_id==="pro"?"/ month":"/ 7 months")+'</small><small>Requested: <strong>'+money(r.quoted_amount,r.currency_code||"USD")+'</strong></small><small>Local equivalent: '+(Number(r.local_amount)>0?money(r.local_amount,r.local_currency||"USD"):"Unavailable")+'</small><small>'+esc(r.country_name||"—")+' · '+esc(r.currency_code||"USD")+'</small><small>1 USD = '+(Number(r.local_exchange_rate)>0?Number(r.local_exchange_rate).toLocaleString(undefined,{maximumFractionDigits:6}):"Unavailable")+' '+esc(r.local_currency||"USD")+'</small></td>'+
-          '<td>'+esc(r.phone_number)+'</td><td>'+esc(r.payment_method.replaceAll("_"," "))+'</td>'+
-          '<td>'+esc(r.message||"—")+
+        return '<tr class="subscription-request-row"><td><div class="subreq-primary">#'+esc(r.id)+'</div><small class="subreq-muted">'+date(r.created_at)+'</small></td>'+
+          '<td><div class="subreq-primary">'+esc(r.customer_name)+'</div><small>'+esc(r.customer_email)+'</small><small class="subreq-muted">Account #'+esc(r.user_id)+' · Current: '+esc(r.current_plan)+'</small></td>'+
+          '<td><div class="subreq-plan"><strong>'+esc(r.plan_id.toUpperCase())+'</strong><span>'+money(r.base_amount_usd,"USD")+' USD / '+(r.plan_id==="pro"?"month":"7 months")+'</span></div><div class="subreq-detail"><span>Requested</span><strong>'+money(r.quoted_amount,r.currency_code||"USD")+'</strong></div><div class="subreq-detail"><span>Local equivalent</span><strong>'+(Number(r.local_amount)>0?money(r.local_amount,r.local_currency||"USD"):"Unavailable")+'</strong></div><small>'+esc(r.country_name||"—")+' · '+esc(r.currency_code||"USD")+'</small><small class="subreq-muted">1 USD = '+(Number(r.local_exchange_rate)>0?Number(r.local_exchange_rate).toLocaleString(undefined,{maximumFractionDigits:6}):"Unavailable")+' '+esc(r.local_currency||"USD")+'</small></td>'+
+          '<td><span class="subreq-nowrap">'+esc(r.phone_number||"—")+'</span></td><td><span class="subreq-method">'+esc(r.payment_method.replaceAll("_"," "))+'</span></td>'+
+          '<td class="subreq-message">'+esc(r.message||"—")+
           (r.payment_proof_reference?'<small><strong>Payment reference:</strong> '+esc(r.payment_proof_reference)+'</small><small>'+esc(r.payment_proof_note||"")+'</small><small>Submitted: '+date(r.proof_submitted_at)+'</small>':'<small>Payment proof: not submitted</small>')+
           '</td><td>'+esc(r.status)+'</td><td>'+actions+'</td></tr>';
       }).join(""):'<tr><td colspan="8" class="empty">No subscription requests in this status.</td></tr>';
@@ -176,5 +176,5 @@
       }
     }catch(error){$("subscriptionRequestsFeedback").textContent=error.message;}
   });
-  csrf().then(load).then(()=>window.setInterval(()=>{ if(document.visibilityState==="visible"&&!activeRequest) load(); },30000)).catch(error=>{if($("subscriptionRequestsFeedback"))$("subscriptionRequestsFeedback").textContent=error.message;});
+  csrf().then(load).then(()=>window.setInterval(()=>{ if(document.visibilityState==="visible"&&!activeRequest) load(); },50000)).catch(error=>{if($("subscriptionRequestsFeedback"))$("subscriptionRequestsFeedback").textContent=error.message;});
 })();
