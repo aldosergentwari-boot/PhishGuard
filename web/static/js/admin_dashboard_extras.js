@@ -13,7 +13,7 @@ charts();
 threatTrend();
 serviceStatus();
 let liveRefreshBusy=false;
-window.setInterval(async()=>{if(document.hidden||liveRefreshBusy)return;liveRefreshBusy=true;try{await Promise.allSettled([serviceStatus(),activity(),threatTrend()]);if(document.querySelector("#section-overview.active"))document.getElementById("refresh")?.click()}finally{liveRefreshBusy=false}},20000);
+window.setInterval(async()=>{if(document.hidden||liveRefreshBusy)return;liveRefreshBusy=true;try{await serviceStatus();if(document.querySelector("#section-overview.active")){await Promise.allSettled([activity(),threatTrend()]);document.getElementById("refresh")?.click()}if(document.querySelector("#section-analytics.active"))await charts()}finally{liveRefreshBusy=false}},60000);
 window.addEventListener("online",serviceStatus);
 window.addEventListener("offline",serviceStatus);
 /* Add accessible labels before responsive table rows become compact cards. */
