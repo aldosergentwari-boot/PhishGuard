@@ -253,14 +253,14 @@ $("monetizationRefresh")?.addEventListener("click", event => runManagementRefres
     const control=e.target.closest("button[id]");
     if(!control)return;
     const id=control.id;
-    if(id==="advUserFilter"){userOffset=0;users().catch(x=>alert(x.message));}
-    if(id==="advUserPrev"){userOffset=Math.max(0,userOffset-pageSize);users().catch(x=>alert(x.message));}
-    if(id==="advUserNext"){userOffset+=pageSize;users().catch(x=>alert(x.message));}
-    if(id==="advPaymentFilter")payments().catch(x=>alert(x.message));
-    if(id==="advAnalyticsRefresh")analytics().catch(x=>alert(x.message));
-    if(id==="advSubscriptionsRefresh")subscriptions().catch(x=>alert(x.message));
-    if(id==="advAuditRefresh")audit().catch(x=>alert(x.message));
-    if(id==="adminInboxRefresh")adminInbox().catch(x=>alert(x.message));
+    if(id==="advUserFilter"){userOffset=0;runManagementRefresh(control,users);}
+    if(id==="advUserPrev"){userOffset=Math.max(0,userOffset-pageSize);runManagementRefresh(control,users);}
+    if(id==="advUserNext"){userOffset+=pageSize;runManagementRefresh(control,users);}
+    if(id==="advPaymentFilter")runManagementRefresh(control,payments);
+    if(id==="advAnalyticsRefresh")runManagementRefresh(control,analytics);
+    if(id==="advSubscriptionsRefresh")runManagementRefresh(control,subscriptions);
+    if(id==="advAuditRefresh")runManagementRefresh(control,audit);
+    if(id==="adminInboxRefresh")runManagementRefresh(control,adminInbox);
   });
   csrf().then(()=>Promise.allSettled([users(),payments(),analytics(),subscriptions(),audit(),adminInbox()])).catch(e=>console.warn(e.message));
   window.setInterval(()=>{if(!document.hidden)adminInbox(true).catch(()=>{});},60000);
