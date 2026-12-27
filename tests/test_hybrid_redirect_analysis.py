@@ -105,3 +105,43 @@ def test_unresolved_short_link_keeps_suspicious_signal(monkeypatch):
 
     assert result["analyzed_url"] == "https://bit.ly/example"
     assert result["final_prediction"] == "SUSPICIOUS"
+
+
+def test_dns_and_tls_findings_are_exposed_in_scan_indicators(monkeypatch):
+    model = FakeModel()
+    local = FakeLocal()
+
+    class ThreatWithDomainMetadata(FakeThreat):
+        def analyze(self, url, include_keyless=False):
+            return {
+                "configured": False,
+                "status": "checked_no_match",
+                "match": False,
+                "providers": [{
+                    "provider": "DNS and TLS inspection",
+                    "status": "ok",
+                    "dns_status": "ok",
+                    "tls_status": "valid",
+                    "addresses": ["8.8.8.8"],
+                    "signals": [],
+                }],
+                "cached": False,
+                "domain_age_days": None,
+                "newly_registered": False,
+            }
+
+    monkeypatch.setattr(hybrid_service, "get_model_service", lambda: model)
+    monkeypatch.setattr(hybrid_service, "get_local_intelligence_service", lambda: local)
+    monkeypatch.setattr(
+        hybrid_service,
+        "get_threat_intelligence_service",
+        lambda: ThreatWithDomainMetadata(),
+    )
+
+    result = hybrid_service.HybridDetectionService().analyze(
+        "https://example.com/", online=True
+    )
+
+    assert result["domain_intelligence"]["tls_status"] == "valid"
+    assert "DNS records successfully resolved" in result["indicators"]
+    assert "HTTPS certificate successfully validated" in result["indicators"]
