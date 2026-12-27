@@ -243,7 +243,7 @@
     }catch(err){feedback("advNotifyFeedback",err.message);}
   });
   document.addEventListener("click",e=>{
-    const control=e.target.closest("[id]");
+    const control=e.target.closest("button[id]");
     if(!control)return;
     const id=control.id;
     if(id==="advUserFilter"){userOffset=0;users().catch(x=>alert(x.message));}
