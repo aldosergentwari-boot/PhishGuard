@@ -3,6 +3,7 @@ import ipaddress
 from backend.services.model_service import get_model_service
 from backend.services.local_intelligence import get_local_intelligence_service
 from backend.services.threat_intelligence import get_threat_intelligence_service
+from backend.services.redirect_resolver import resolve_redirect
 
 
 RULE_THRESHOLD = 50
@@ -103,9 +104,6 @@ class HybridDetectionService:
                        domain age) when the internet is reachable. Without
                        internet the analysis silently falls back to offline.
         """
-        ml_result = self.model_service.predict(url)
-        local_result = self.local_service.analyze(url)
-
         internet = None
         online_used = False
 
@@ -114,13 +112,38 @@ class HybridDetectionService:
             internet = bool(check()) if callable(check) else True
             online_used = internet
 
+        # Resolve known short URLs only when online inspection was requested.
+        # The resolver performs header-only requests and validates every hop
+        # against public IP ranges before connecting.
+        redirect_result = None
+        analysis_url = url
+        initial_local_result = self.local_service.analyze(url)
+        initial_indicators = {
+            item.get("name")
+            for item in initial_local_result.get("indicators", [])
+        }
+        if online_used and "URL shortener" in initial_indicators:
+            redirect_result = resolve_redirect(url)
+            if redirect_result.get("status") in {"resolved", "not_redirect"}:
+                analysis_url = redirect_result.get("final_url") or url
+
+        ml_result = self.model_service.predict(analysis_url)
+        local_result = (
+            initial_local_result
+            if analysis_url == url
+            else self.local_service.analyze(analysis_url)
+        )
+
         if online_used:
             threat_result = self.threat_service.analyze(
-                url,
+                analysis_url,
                 include_keyless=True
             )
         else:
             threat_result = dict(OFFLINE_THREAT_RESULT)
+
+        if redirect_result is not None:
+            threat_result["redirect_resolution"] = redirect_result
 
         ml_is_phishing = ml_result["prediction"] == "PHISHING"
 
@@ -268,6 +291,9 @@ class HybridDetectionService:
                 "Domain age check (newly registered domain)"
             )
 
+        if redirect_result and redirect_result.get("status") == "resolved":
+            decision_sources.append("Safe redirect destination inspection")
+
         if blocklist_match:
             decision_sources.append("Local blocklist")
 
@@ -317,6 +343,8 @@ class HybridDetectionService:
             "ml_confidence_applicable": ml_confidence_applicable,
             "local_intelligence": local_result,
             "threat_intelligence": threat_result,
+            "redirect_analysis": redirect_result,
+            "analyzed_url": analysis_url,
             "decision_sources": decision_sources,
             "indicators": (
                 (list(ml_result.get("indicators", [])) if ml_confidence_applicable else [])
@@ -334,6 +362,11 @@ class HybridDetectionService:
                         f"{threat_result.get('domain_age_days')} day(s) ago"
                     ]
                     if new_domain else []
+                )
+                + (
+                    ["Short URL destination safely inspected"]
+                    if redirect_result and redirect_result.get("status") == "resolved"
+                    else []
                 )
             ),
             "detection_mode": detection_mode,
