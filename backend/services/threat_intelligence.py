@@ -85,6 +85,7 @@ class ThreatIntelligenceService:
     FEED_TIMEOUT_SECONDS = 6.0
 
     DOMAIN_AGE_TTL_SECONDS = 86400
+    DOMAIN_METADATA_TTL_SECONDS = 600
     INTERNET_CHECK_TTL_SECONDS = 10
 
     def __init__(self):
@@ -128,6 +129,7 @@ class ThreatIntelligenceService:
         self._feed_lock = threading.Lock()
 
         self._age_cache = {}
+        self._domain_metadata_cache = {}
         self._internet = (0.0, False)
 
     # ------------------------------------------------------------------
@@ -504,6 +506,25 @@ class ThreatIntelligenceService:
             "newly_registered": age_days < self.new_domain_days,
         }
 
+    def _domain_metadata(self, url):
+        parsed = urlparse(str(url or ""))
+        try:
+            port = parsed.port or (443 if parsed.scheme.lower() == "https" else 80)
+        except ValueError:
+            port = None
+        cache_key = (parsed.scheme.lower(), (parsed.hostname or "").lower(), port)
+        now = time.time()
+
+        with self._lock:
+            cached = self._domain_metadata_cache.get(cache_key)
+            if cached and now - cached[0] < self.DOMAIN_METADATA_TTL_SECONDS:
+                return dict(cached[1])
+
+        result = inspect_domain(url)
+        with self._lock:
+            self._domain_metadata_cache[cache_key] = (now, result)
+        return dict(result)
+
     # ------------------------------------------------------------------
     # Public entry point
     # ------------------------------------------------------------------
@@ -533,7 +554,7 @@ class ThreatIntelligenceService:
         if include_keyless and self.domain_age_enabled:
             jobs.append(self._domain_age)
         if include_keyless:
-            jobs.append(inspect_domain)
+            jobs.append(self._domain_metadata)
 
         checks = []
 
