@@ -331,3 +331,30 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     #page-overview .cyber-insights-grid{align-items:stretch}
     #page-overview .cyber-gauge-panel{height:auto}
 }
+
+
+/* A single compact Total Scans indicator below the user chart. */
+#overviewThreatTrend .cyber-scan-summary{
+    display:flex;
+    justify-content:flex-start;
+    align-items:center;
+    margin:8px 2px 0;
+    gap:0;
+}
+#overviewThreatTrend .cyber-scan-metric{
+    width:max-content;
+    min-width:148px;
+    max-width:100%;
+    padding:8px 12px;
+    gap:3px;
+}
+#overviewThreatTrend .cyber-scan-metric strong{
+    font-size:17px;
+}
+#overviewThreatTrend .cyber-scan-metric small{
+    font-size:9px;
+}
+@media(max-width:560px){
+    #overviewThreatTrend .cyber-scan-metric{padding:8px 10px}
+    #overviewThreatTrend .cyber-scan-metric strong{font-size:16px}
+}
