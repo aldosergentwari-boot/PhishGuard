@@ -431,6 +431,14 @@ def management_analytics():
             WHERE LOWER(u.email)<>? GROUP BY p.status""", (owner,)).fetchall()
         # Threat analysis must use retained scan verdicts, not scan_usage:
         # scan_usage is a quota ledger and counts every scan without its verdict.
+        from backend.database.connection import using_postgres
+        history_table = (
+            db.execute("SELECT to_regclass('scan_history') AS table_name").fetchone()["table_name"]
+            if using_postgres()
+            else db.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='scan_history'"
+            ).fetchone()
+        )
         scan_rows = db.execute(
             """SELECT substr(scanned_at, 1, 10) AS scan_day,
                       SUM(CASE WHEN UPPER(prediction)='PHISHING' THEN 1 ELSE 0 END) AS phishing,
@@ -440,7 +448,7 @@ def management_analytics():
                WHERE scanned_at >= ?
                GROUP BY substr(scanned_at, 1, 10) ORDER BY scan_day""",
             ((now - timedelta(days=6)).replace(hour=0, minute=0, second=0, microsecond=0).isoformat(),),
-        ).fetchall()
+        ).fetchall() if history_table else []
     scan_counts = {
         str(row["scan_day"]): {
             "phishing": int(row["phishing"] or 0),
