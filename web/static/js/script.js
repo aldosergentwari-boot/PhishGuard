@@ -463,24 +463,12 @@ function renderOverviewInsights(records) {
         return validDates.filter(date => date.toDateString() === key).length;
     });
 
-    // Summary metrics: the chart covers the latest seven days; weekly average
-    // uses every calendar week represented in the loaded scan history.
+    // Summary metrics use a rolling seven-day window. The average is the
+    // latest seven-day total divided by seven, even while the current week is in progress.
     const sevenDayTotal = counts.reduce((sum, count) => sum + count, 0);
     const peakIndex = counts.indexOf(Math.max(...counts));
     const peakDay = sevenDayTotal ? days[peakIndex].toLocaleDateString(undefined, {weekday: 'short'}) : '—';
-    let weeklyAverage = 0;
-    if (validDates.length) {
-        const weekStart = date => {
-            const value = new Date(date);
-            value.setHours(0, 0, 0, 0);
-            value.setDate(value.getDate() - ((value.getDay() + 6) % 7));
-            return value.getTime();
-        };
-        const firstWeek = Math.min(...validDates.map(weekStart));
-        const currentWeek = weekStart(today);
-        const weekCount = Math.max(1, Math.floor((currentWeek - firstWeek) / 604800000) + 1);
-        weeklyAverage = validDates.length / weekCount;
-    }
+    const weeklyAverage = sevenDayTotal / 7;
     const previousWindowStart = new Date(today);
     previousWindowStart.setHours(0, 0, 0, 0);
     previousWindowStart.setDate(previousWindowStart.getDate() - 13);
@@ -523,7 +511,7 @@ function renderOverviewInsights(records) {
         '<div class="cyber-scan-summary" aria-label="Scan analysis summary">'+
         '<div class="cyber-scan-metric"><span>Total Scans</span><strong>'+sevenDayTotal.toLocaleString()+'</strong><small>Last 7 days</small></div>'+
         '<div class="cyber-scan-metric"><span>Peak Day</span><strong>'+escapeHtml(peakDay)+'</strong><small>Highest activity</small></div>'+
-        '<div class="cyber-scan-metric"><span>Weekly Average</span><strong>'+weeklyAverage.toFixed(1)+'</strong><small>Scans per week · history</small></div>'+
+        '<div class="cyber-scan-metric"><span>Weekly Average</span><strong>'+weeklyAverage.toFixed(1)+'</strong><small>Rolling 7-day average</small></div>'+
         '<div class="cyber-scan-metric"><span>Trend</span><strong class="cyber-trend-'+trendClass+'">'+trendSymbol+' '+trendLabel+'</strong><small>vs previous 7 days</small></div>'+
         '</div>';
 }
