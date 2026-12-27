@@ -450,35 +450,32 @@ def create_app():
     def advertising_preferences():
         return render_legal_page(
             "Advertising Preferences",
-            "How advertising eligibility, personalization, cookies, and consent work on PhishGuard.",
+            "How PhishGuard determines advertising display from subscription plans and applies required privacy safeguards.",
             [
                 {"heading": "Advertising is determined by your plan", "paragraphs": [
-                    "PhishGuard checks your subscription eligibility and the consent signal supplied by its configured advertising consent platform. Advertising scripts are not requested when that platform is missing, unavailable, or reports that consent has not been granted.",
+                    "Advertising availability is controlled by your PhishGuard subscription plan, not by a personal setting on this page. Guest and Free accounts may be shown advertisements in supported areas. Active Pro and Business subscriptions are ad-free.",
+                    "The advertising system checks account and subscription status before an ad can be requested. A consent-management platform may also be required by applicable privacy rules; that legal consent check does not change your plan or grant access to an ad-supported or ad-free tier.",
                 ]},
-                {"heading": "Ads on the Free plan", "paragraphs": [
-                    "Users on the Free plan may see advertisements in supported areas of the dashboard. Advertising helps support the operation and continued development of PhishGuard.",
+                {"heading": "Guest and Free plans", "paragraphs": [
+                    "Guest and Free accounts are eligible to be shown advertisements in supported areas of PhishGuard. Advertising helps support the operation and continued development of the service. Actual ad delivery also depends on publisher approval, service availability and required privacy safeguards.",
                 ]},
-                {"heading": "Ad-free paid plans", "paragraphs": [
-                    "Eligible paid subscriptions, such as Pro and Business, are designed to provide an ad-free experience while the subscription is active. Your plan and billing status determine eligibility.",
-                    "You can review your current subscription, plan status and available upgrades on the Plans & Billings page.",
+                {"heading": "Pro and Business plans", "paragraphs": [
+                    "Active Pro and Business subscriptions receive an ad-free experience for the duration of the subscription. When a paid subscription expires or is no longer active, advertising eligibility follows the account's current plan status.",
+                    "You can review your current subscription and plan details in Plans & Billings.",
                 ]},
-                {"heading": "Advertising relevance and personalization", "paragraphs": [
-                    "Where supported by the advertising provider and applicable law, ads may be contextual or personalized. Personalization may depend on provider settings, browser controls and consent requirements in your region.",
-                    "PhishGuard does not use your scanned URLs as an advertising preference profile. URL scanning and threat detection remain separate from advertising.",
+                {"heading": "Privacy and advertising technologies", "paragraphs": [
+                    "Before AdSense can load, PhishGuard requires its configured consent-management platform (CMP) to provide valid IAB Transparency and Consent Framework (TCF) signals. The site applies its required consent checks for advertising purposes and Google as an advertising vendor. If the CMP is missing, unavailable, or does not provide the required signals, the AdSense script is not requested.",
+                    "These consent safeguards exist to meet applicable privacy requirements. They do not let an account manually enable advertisements when its plan is ad-free, or disable the plan-based advertising rules. Third-party advertising providers may process technical information under their own policies and applicable law.",
                 ]},
-                {"heading": "Cookies and advertising technologies", "paragraphs": [
-                    "Before AdSense can load, PhishGuard requires its configured consent-management platform (CMP) to provide valid IAB Transparency and Consent Framework (TCF) signals. The site applies a strict global gate and checks for affirmative consent to purposes 1, 3 and 4 and Google as an advertising vendor for every visitor. If the CMP is missing, unavailable, or consent is declined, the AdSense script is not requested.",
-                    "Third-party advertising providers may use cookies or similar technologies only in accordance with the consent signals, their own policies and applicable law. For personalized ads in the EEA, UK and Switzerland, Google requires a Google-certified CMP integrated with the IAB TCF. This page is informational; it is not a CMP or a substitute for the consent dialog.",
-                ]},
-                {"heading": "Your choices", "paragraphs": [
-                    "Where a consent-management interface is configured and available, you can use its own on-screen controls to review or change your advertising choices. This page explains the policy; it does not collect or change consent by itself.",
-                    "Choosing not to receive personalized advertising does not restrict URL scanning or account access. Eligible active Pro and Business subscriptions remain ad-free.",
+                {"heading": "Advertising relevance", "paragraphs": [
+                    "Where supported by the advertising provider and permitted by applicable law, advertisements may be contextual or personalized. Ad delivery is still subject to the account's plan eligibility and required privacy safeguards.",
+                    "PhishGuard does not use submitted URLs as an advertising preference profile. URL scanning and threat detection remain separate from advertising.",
                 ]},
                 {"heading": "Third-party providers", "paragraphs": [
-                    "When advertisements are served, the advertising provider may process limited technical information such as browser or device data in accordance with its own privacy terms. Review the provider's privacy information for details about its processing practices.",
+                    "When advertisements are served, the advertising provider may process limited technical information such as browser or device data in accordance with its own privacy terms. For more information, review the provider's privacy information.",
                 ]},
                 {"heading": "Important note", "paragraphs": [
-                    "Advertising availability can change based on your plan, subscription status, regional requirements and the configuration of advertising services. PhishGuard's security scanning features are not conditional on interacting with an advertisement.",
+                    "This page explains PhishGuard's plan-based advertising policy. It does not provide an advertising on/off switch or change subscription eligibility. Security scanning features are not conditional on interacting with an advertisement.",
                 ]},
             ],
         )
