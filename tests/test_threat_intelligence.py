@@ -13,6 +13,7 @@ class FakeResponse:
 
 
 def test_threat_intelligence_falls_back_cleanly_when_no_keys(monkeypatch):
+    monkeypatch.delenv("GOOGLE_WEB_RISK_API_KEY", raising=False)
     monkeypatch.delenv("GOOGLE_SAFE_BROWSING_API_KEY", raising=False)
     monkeypatch.delenv("URLHAUS_AUTH_KEY", raising=False)
     monkeypatch.delenv("GOOGLE_SAFE_BROWSING_COMMERCIAL_AUTHORIZED", raising=False)
@@ -29,6 +30,7 @@ def test_threat_intelligence_falls_back_cleanly_when_no_keys(monkeypatch):
 
 
 def test_urlhaus_positive_match_is_reported(monkeypatch):
+    monkeypatch.delenv("GOOGLE_WEB_RISK_API_KEY", raising=False)
     monkeypatch.delenv("GOOGLE_SAFE_BROWSING_API_KEY", raising=False)
     monkeypatch.setenv("URLHAUS_AUTH_KEY", "test-key")
     monkeypatch.setenv("URLHAUS_COMMERCIAL_AUTHORIZED", "true")
@@ -49,6 +51,7 @@ def test_urlhaus_positive_match_is_reported(monkeypatch):
 
 
 def test_google_safe_browsing_positive_match_is_reported(monkeypatch):
+    monkeypatch.delenv("GOOGLE_WEB_RISK_API_KEY", raising=False)
     monkeypatch.setenv("GOOGLE_SAFE_BROWSING_API_KEY", "test-key")
     monkeypatch.setenv("GOOGLE_SAFE_BROWSING_COMMERCIAL_AUTHORIZED", "true")
     monkeypatch.delenv("URLHAUS_AUTH_KEY", raising=False)
@@ -67,6 +70,7 @@ def test_google_safe_browsing_positive_match_is_reported(monkeypatch):
 
 
 def test_community_providers_require_explicit_commercial_authorization(monkeypatch):
+    monkeypatch.delenv("GOOGLE_WEB_RISK_API_KEY", raising=False)
     monkeypatch.setenv("GOOGLE_SAFE_BROWSING_API_KEY", "google-key")
     monkeypatch.setenv("URLHAUS_AUTH_KEY", "urlhaus-key")
     monkeypatch.setenv("OPENPHISH_FEED_URL", "https://feed.example/feed.txt")
@@ -85,6 +89,8 @@ def test_community_providers_require_explicit_commercial_authorization(monkeypat
 
 
 def test_google_web_risk_positive_match_is_reported(monkeypatch):
+    monkeypatch.delenv("GOOGLE_SAFE_BROWSING_API_KEY", raising=False)
+    monkeypatch.delenv("URLHAUS_AUTH_KEY", raising=False)
     monkeypatch.setenv("GOOGLE_WEB_RISK_API_KEY", "web-risk-key")
 
     def fake_get(url, **kwargs):
