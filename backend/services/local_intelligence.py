@@ -258,8 +258,11 @@ class LocalIntelligenceService:
             skeleton_brand = _domain_skeleton(brand)
             lookalike_brand = (
                 len(brand) >= 5
-                and skeleton_label != skeleton_brand
-                and _edit_distance_at_most_one(skeleton_label, skeleton_brand)
+                and registered_label != brand
+                and (
+                    skeleton_label == skeleton_brand
+                    or _edit_distance_at_most_one(skeleton_label, skeleton_brand)
+                )
             )
 
             if exact_brand_subdomain or lookalike_brand or (brand_in_host and action_in_url):
