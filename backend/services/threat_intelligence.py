@@ -257,12 +257,34 @@ class ThreatIntelligenceService:
                 threat.get("threatTypes", [])
                 if isinstance(threat, dict) else []
             )
+            expires_at = threat.get("expireTime") if isinstance(threat, dict) else None
+            if threat_types:
+                try:
+                    expiry = datetime.fromisoformat(
+                        str(expires_at).replace("Z", "+00:00")
+                    )
+                    if expiry.tzinfo is None:
+                        expiry = expiry.replace(tzinfo=timezone.utc)
+                    if datetime.now(timezone.utc) >= expiry:
+                        return {
+                            "provider": "Google Web Risk",
+                            "status": "unavailable",
+                            "match": False,
+                            "details": [],
+                        }
+                except (TypeError, ValueError):
+                    return {
+                        "provider": "Google Web Risk",
+                        "status": "unavailable",
+                        "match": False,
+                        "details": [],
+                    }
             return {
                 "provider": "Google Web Risk",
                 "status": "match" if threat_types else "no_match",
                 "match": bool(threat_types),
                 "details": list(threat_types),
-                "expires_at": threat.get("expireTime") if threat_types else None,
+                "expires_at": expires_at if threat_types else None,
             }
         except requests.RequestException:
             return {
@@ -538,8 +560,28 @@ class ThreatIntelligenceService:
             cached = self._cache.get(cache_key)
             if cached and now - cached[0] < self.CACHE_TTL_SECONDS:
                 result = dict(cached[1])
-                result["cached"] = True
-                return result
+                web_risk = next(
+                    (
+                        provider for provider in result.get("providers", [])
+                        if provider.get("provider") == "Google Web Risk"
+                        and provider.get("match")
+                    ),
+                    None,
+                )
+                expired_match = False
+                if web_risk:
+                    try:
+                        expires_at = datetime.fromisoformat(
+                            str(web_risk["expires_at"]).replace("Z", "+00:00")
+                        )
+                        if expires_at.tzinfo is None:
+                            expires_at = expires_at.replace(tzinfo=timezone.utc)
+                        expired_match = datetime.now(timezone.utc) >= expires_at
+                    except (KeyError, TypeError, ValueError):
+                        expired_match = True
+                if not expired_match:
+                    result["cached"] = True
+                    return result
 
         jobs = []
 
