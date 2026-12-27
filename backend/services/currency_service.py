@@ -19,19 +19,48 @@ _RATE_TTL_SECONDS = 60 * 60
 _lock = Lock()
 _cache = {"countries": None, "countries_at": 0.0, "rates": None, "rates_at": 0.0}
 
-# A small safe fallback keeps the request page usable if the country catalogue
-# provider is temporarily unavailable. Live catalogue data supersedes this.
-_FALLBACK_COUNTRIES = [
+_CURATED_COUNTRIES = [
     {"code": "RW", "name": "Rwanda", "currency": "RWF"},
     {"code": "US", "name": "United States", "currency": "USD"},
     {"code": "GB", "name": "United Kingdom", "currency": "GBP"},
+    {"code": "CA", "name": "Canada", "currency": "CAD"},
+    {"code": "AU", "name": "Australia", "currency": "AUD"},
+    {"code": "NZ", "name": "New Zealand", "currency": "NZD"},
     {"code": "KE", "name": "Kenya", "currency": "KES"},
     {"code": "UG", "name": "Uganda", "currency": "UGX"},
     {"code": "TZ", "name": "Tanzania", "currency": "TZS"},
-    {"code": "CA", "name": "Canada", "currency": "CAD"},
-    {"code": "AU", "name": "Australia", "currency": "AUD"},
+    {"code": "NG", "name": "Nigeria", "currency": "NGN"},
+    {"code": "ZA", "name": "South Africa", "currency": "ZAR"},
+    {"code": "GH", "name": "Ghana", "currency": "GHS"},
+    {"code": "IN", "name": "India", "currency": "INR"},
+    {"code": "JP", "name": "Japan", "currency": "JPY"},
+    {"code": "CN", "name": "China", "currency": "CNY"},
+    {"code": "SG", "name": "Singapore", "currency": "SGD"},
+    {"code": "AE", "name": "United Arab Emirates", "currency": "AED"},
+    {"code": "SA", "name": "Saudi Arabia", "currency": "SAR"},
+    {"code": "DE", "name": "Germany", "currency": "EUR"},
+    {"code": "FR", "name": "France", "currency": "EUR"},
+    {"code": "IT", "name": "Italy", "currency": "EUR"},
+    {"code": "ES", "name": "Spain", "currency": "EUR"},
+    {"code": "NL", "name": "Netherlands", "currency": "EUR"},
+    {"code": "IE", "name": "Ireland", "currency": "EUR"},
+    {"code": "CH", "name": "Switzerland", "currency": "CHF"},
+    {"code": "SE", "name": "Sweden", "currency": "SEK"},
+    {"code": "NO", "name": "Norway", "currency": "NOK"},
+    {"code": "BR", "name": "Brazil", "currency": "BRL"},
+    {"code": "MX", "name": "Mexico", "currency": "MXN"},
+    {"code": "TR", "name": "Türkiye", "currency": "TRY"},
+    {"code": "EG", "name": "Egypt", "currency": "EGP"},
+    {"code": "MA", "name": "Morocco", "currency": "MAD"},
+    {"code": "ID", "name": "Indonesia", "currency": "IDR"},
+    {"code": "MY", "name": "Malaysia", "currency": "MYR"},
+    {"code": "PK", "name": "Pakistan", "currency": "PKR"},
+    {"code": "BD", "name": "Bangladesh", "currency": "BDT"},
+    {"code": "PH", "name": "Philippines", "currency": "PHP"},
+    {"code": "TH", "name": "Thailand", "currency": "THB"},
+    {"code": "KR", "name": "South Korea", "currency": "KRW"},
+    {"code": "IL", "name": "Israel", "currency": "ILS"},
 ]
-
 
 def _fetch_json(url):
     request = Request(url, headers={"User-Agent": "PhishGuard/1.0", "Accept": "application/json"})
@@ -42,32 +71,8 @@ def _fetch_json(url):
 
 
 def get_countries(force_refresh=False):
-    now = time.time()
-    with _lock:
-        cached = _cache["countries"]
-        fresh = cached and now - _cache["countries_at"] < _COUNTRY_TTL_SECONDS
-    if fresh and not force_refresh:
-        return cached
-
-    try:
-        payload = _fetch_json(_COUNTRIES_URL)
-        countries = []
-        for item in payload if isinstance(payload, list) else []:
-            code = str(item.get("cca2") or "").upper()
-            name = str((item.get("name") or {}).get("common") or "").strip()
-            currencies = item.get("currencies") or {}
-            currency = next(iter(currencies.keys()), "")
-            if len(code) == 2 and name and len(currency) == 3:
-                countries.append({"code": code, "name": name, "currency": currency.upper()})
-        if not countries:
-            raise ValueError("Country catalogue was empty")
-        countries.sort(key=lambda row: row["name"].casefold())
-        with _lock:
-            _cache.update(countries=countries, countries_at=now)
-        return countries
-    except Exception:
-        with _lock:
-            return _cache["countries"] or list(_FALLBACK_COUNTRIES)
+    """Return the curated international country list without relying on a live API."""
+    return [dict(country) for country in _CURATED_COUNTRIES]
 
 
 def get_usd_rates(force_refresh=False):
