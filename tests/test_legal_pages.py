@@ -5,6 +5,7 @@ def test_public_legal_pages_are_available():
     client = app.test_client()
 
     expected = {
+        "/advertising-preferences": ("Advertising Preferences", "Ads on the Free plan", "Your choices"),
         "/privacy": ("Privacy Policy", "Offline mode", "Brevo"),
         "/terms": ("Terms of Service", "manual renewal", "acceptable use"),
         "/security-disclaimer": ("Security Disclaimer", "not a guarantee", "low risk score"),
