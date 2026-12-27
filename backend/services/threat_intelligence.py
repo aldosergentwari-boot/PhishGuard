@@ -1,22 +1,13 @@
-"""Online threat-intelligence lookups with a safe offline fallback.
+"""Online reputation and domain-metadata checks.
 
-Nothing in this module runs unless the caller asks for it:
+The caller controls when online checks run. Supported sources include Google
+Web Risk, explicitly authorized Google Safe Browsing and URLhaus APIs, an
+explicitly authorized/licensed OpenPhish feed, RDAP registration-age lookups,
+and built-in DNS/HTTPS certificate inspection.
 
-* ``analyze(url)``                       -> key-based providers only (legacy).
-* ``analyze(url, include_keyless=True)`` -> every online provider (online mode).
-
-Providers
----------
-* Google Safe Browsing  (needs GOOGLE_SAFE_BROWSING_API_KEY)  sends the URL.
-* URLhaus               (needs URLHAUS_AUTH_KEY)               sends the URL.
-* OpenPhish community feed (no key)  downloads a public list of phishing URLs
-  and compares locally. The scanned URL is NOT sent anywhere. The community
-  feed is for non-commercial use only: https://openphish.com/terms.html
-* RDAP domain age       (no key)  sends only the registered domain name
-  (for example ``example.com``) to look up its registration date. Brand-new
-  domains are a strong sign of a fresh phishing site.
-
-The page itself is never downloaded or opened by the server.
+Community feeds are not enabled by default for commercial use. DNS and TLS
+checks use hostname metadata only; short-link redirect inspection is handled
+by a separate SSRF-resistant service. No page body is downloaded or executed.
 """
 from __future__ import annotations
 
