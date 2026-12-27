@@ -303,3 +303,31 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     #overviewThreatTrend .cyber-scan-metric{padding:10px}
     #overviewThreatTrend .cyber-scan-metric strong{font-size:17px}
 }
+
+
+/* Keep the Risk Gauge compact when Scan Analysis gains its summary metrics. */
+#page-overview .cyber-insights-grid{
+    align-items:start;
+}
+#page-overview .cyber-gauge-panel{
+    align-self:start;
+    height:fit-content;
+}
+#page-overview .cyber-gauge-wrap{
+    padding:8px 0 2px;
+}
+#page-overview .cyber-scan-summary{
+    margin-top:9px;
+    gap:8px;
+}
+#page-overview .cyber-scan-metric{
+    padding:9px 10px;
+    gap:4px;
+}
+#page-overview .cyber-scan-metric strong{
+    font-size:18px;
+}
+@media(max-width:760px){
+    #page-overview .cyber-insights-grid{align-items:stretch}
+    #page-overview .cyber-gauge-panel{height:auto}
+}
