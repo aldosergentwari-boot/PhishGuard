@@ -128,7 +128,8 @@ class ThreatIntelligenceService:
 
     @property
     def keyless_enabled(self):
-        return bool(self.feed_url or self.domain_age_enabled)
+        # DNS and HTTPS certificate metadata checks require no provider key.
+        return True
 
     @property
     def online_capable(self):
