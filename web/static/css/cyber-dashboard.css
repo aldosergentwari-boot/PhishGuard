@@ -369,3 +369,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .cyber-month-countdown strong{font-size:19px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums;color:#65d9fa}
 .cyber-month-countdown small{max-width:90px;font-size:9px;line-height:1.25;letter-spacing:.09em;font-weight:700;color:#b4cde1;white-space:normal}
 @media(max-width:520px){.cyber-month-countdown{gap:6px;padding:5px 7px}.cyber-month-countdown strong{font-size:17px}.cyber-month-countdown small{font-size:8px;max-width:70px}}
+
+/* Weekly scan total occupies the former user chart countdown position. */
+.cyber-week-total{display:inline-flex;align-items:center;gap:8px;flex:0 0 auto;padding:6px 10px;border:1px solid rgba(65,190,232,.22);border-radius:10px;background:linear-gradient(135deg,rgba(20,75,105,.24),rgba(29,49,91,.28));white-space:nowrap}
+.cyber-week-total strong{font-size:19px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums;color:#65d9fa}
+.cyber-week-total small{font-size:9px;line-height:1.25;letter-spacing:.09em;font-weight:700;color:#b4cde1}
+.page-heading-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+@media(max-width:620px){.page-heading-actions{width:100%;justify-content:flex-start}.cyber-week-total{gap:6px;padding:5px 7px}.cyber-week-total strong{font-size:17px}.cyber-week-total small{font-size:8px}}
