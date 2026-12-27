@@ -2,7 +2,7 @@
 import sqlite3
 import json
 
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from contextlib import contextmanager
 
 from backend.config import DATABASE_DIR, DATABASE_PATH
@@ -364,9 +364,7 @@ class HistoryService:
             raise ValueError("A valid analytics owner is required.")
 
         days = max(1, min(int(days), 90))
-        cutoff = (datetime.now(timezone.utc) - __import__(
-            "datetime"
-        ).timedelta(days=days)).isoformat()
+        cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
 
         with self.get_connection() as connection:
             rows = connection.execute("""
