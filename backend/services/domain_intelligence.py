@@ -31,13 +31,25 @@ def inspect_domain(url: str, *, timeout: float = TIMEOUT_SECONDS):
         }
 
     try:
+        port = parsed.port or (443 if scheme == "https" else 80)
+    except ValueError:
+        return {
+            "provider": "DNS and TLS inspection",
+            "status": "not_applicable",
+            "dns_status": "invalid_url",
+            "tls_status": "not_checked",
+            "addresses": [],
+            "signals": ["Invalid URL port"],
+        }
+
+    try:
         literal = ipaddress.ip_address(hostname)
         addresses = [literal]
     except ValueError:
         try:
+            wire_hostname = hostname.encode("idna").decode("ascii")
             records = socket.getaddrinfo(
-                hostname, parsed.port or (443 if scheme == "https" else 80),
-                type=socket.SOCK_STREAM
+                wire_hostname, port, type=socket.SOCK_STREAM
             )
             addresses = []
             for record in records:
@@ -89,7 +101,6 @@ def inspect_domain(url: str, *, timeout: float = TIMEOUT_SECONDS):
     if scheme != "https":
         return result
 
-    port = parsed.port or 443
     wire_hostname = hostname.encode("idna").decode("ascii")
     last_error = None
     for address in addresses:
