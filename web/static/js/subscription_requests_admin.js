@@ -130,7 +130,8 @@
   });
   document.addEventListener("click",async event=>{
     const target=event.target;
-    if(target.id==="subscriptionRequestsRefresh"||target.id==="subscriptionRequestFilter"){await load();return;}
+    const refreshControl=target.closest("#subscriptionRequestsRefresh, #subscriptionRequestFilter");
+    if(refreshControl){await load();return;}
     const instructions=target.closest("[data-request-instructions]");
     const contact=target.closest("[data-request-contact]");
     const approve=target.closest("[data-request-approve]");
