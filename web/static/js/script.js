@@ -451,14 +451,17 @@ function updateOverviewCards(data) {
     updateOverviewDonut(data);
 }
 
-function renderOverviewInsights(records) {
+function renderOverviewInsights(records, historyRecords = records) {
     const gauge = $('overviewRiskGauge');
     const averageNode = $('overviewAverageRisk');
     const levelNode = $('overviewRiskLevel');
     const sampleNode = $('overviewRiskSample');
     const trend = $('overviewThreatTrend');
     const rows = Array.isArray(records) ? records : [];
-    const scored = rows.map(record => {
+    // Risk Gauge reflects only records still present in Scan History. The
+    // weekly activity chart continues to use the retained analytics ledger.
+    const riskRows = Array.isArray(historyRecords) ? historyRecords : [];
+    const scored = riskRows.map(record => {
         const raw = record?.final_risk_score ?? record?.risk_score ?? record?.ml_result?.risk_score;
         return raw === null || raw === undefined || raw === '' ? null : Number(raw);
     }).filter(value => Number.isFinite(value) && value >= 0 && value <= 100);
@@ -649,7 +652,7 @@ async function loadOverview(silent = false) {
             state.lastSecurityEventId = newestId;
         }
         updateOverviewCards(data);
-        renderOverviewInsights(data.analysisRecords || data.chartRecords || data.records);
+        renderOverviewInsights(data.analysisRecords || data.chartRecords || data.records, data.chartRecords || data.records);
         renderRecentScans(data.records);
     } catch (error) {
         console.error('[PhishGuard] Overview error:', error);
