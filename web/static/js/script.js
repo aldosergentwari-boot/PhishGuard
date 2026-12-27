@@ -229,6 +229,8 @@ function getRisk(record) {
 }
 
 function getConfidence(record) {
+    if (record?.ml_confidence_applicable === false) return null;
+
     const value = Number(
         record?.ml_confidence ??
         record?.confidence ??
@@ -919,7 +921,7 @@ function renderDetails(record) {
 
             <div>
                 <span>ML CONFIDENCE</span>
-                <strong>${getConfidence(record).toFixed(2)}%</strong>
+                <strong>${getConfidence(record) === null ? "N/A" : `${getConfidence(record).toFixed(2)}%`}</strong>
             </div>
 
             <div>
@@ -1414,7 +1416,7 @@ async function exportHistoryCsv() {
                                         : column === 'risk_score'
                                             ? getRisk(record)
                                             : column === 'confidence'
-                                                ? getConfidence(record)
+                                                ? (getConfidence(record) === null ? "N/A" : getConfidence(record))
                                                 : column === 'detection_mode'
                                                     ? displayDetectionMode(record.detection_mode)
                                                     : record[column]
