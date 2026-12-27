@@ -307,6 +307,21 @@ class HybridDetectionService:
         if trusted_domain_override:
             decision_sources.append("Trusted domain (local allowlist)")
 
+        domain_intelligence = next(
+            (
+                provider for provider in threat_result.get("providers", [])
+                if provider.get("provider") == "DNS and TLS inspection"
+            ),
+            None,
+        )
+        domain_indicators = []
+        if domain_intelligence:
+            if domain_intelligence.get("dns_status") == "ok":
+                domain_indicators.append("DNS records successfully resolved")
+            if domain_intelligence.get("tls_status") == "valid":
+                domain_indicators.append("HTTPS certificate successfully validated")
+            domain_indicators.extend(domain_intelligence.get("signals", []))
+
         if not decision_sources:
             decision_sources.append(
                 "No threat detected by configured checks"
@@ -344,6 +359,7 @@ class HybridDetectionService:
             "local_intelligence": local_result,
             "threat_intelligence": threat_result,
             "redirect_analysis": redirect_result,
+            "domain_intelligence": domain_intelligence,
             "analyzed_url": analysis_url,
             "decision_sources": decision_sources,
             "indicators": (
@@ -368,6 +384,7 @@ class HybridDetectionService:
                     if redirect_result and redirect_result.get("status") == "resolved"
                     else []
                 )
+                + domain_indicators
             ),
             "detection_mode": detection_mode,
             "internet_required": False,
