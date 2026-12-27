@@ -526,13 +526,15 @@ def test_invalid_customer_session_does_not_clear_owner_session(monkeypatch, tmp_
 
 
 
-def test_admin_threat_chart_uses_scan_verdicts_not_quota_usage(monkeypatch, tmp_path):
+def test_admin_threat_chart_survives_user_history_deletion(monkeypatch, tmp_path):
     import backend.database.history_service as history_module
+    import backend.services.auth_service as auth_module
 
     _, client, _, _ = owner_client(monkeypatch, tmp_path)
+    monkeypatch.setattr(history_module, "DATABASE_DIR", auth_module.DATABASE_DIR)
     monkeypatch.setattr(history_module, "DATABASE_PATH", auth_module.DATABASE_PATH)
     monkeypatch.setattr(history_module, "_history_service", None)
-    history_module.get_history_service()
+    history = history_module.get_history_service()
 
     now = datetime.now(timezone.utc)
     stamp = now.isoformat()
@@ -547,12 +549,17 @@ def test_admin_threat_chart_uses_scan_verdicts_not_quota_usage(monkeypatch, tmp_
                 ("account:42", "https://good.example/c", "good.example", "LEGITIMATE", 1.0, stamp),
             ],
         )
-        # A quota-ledger row without a retained verdict must not be counted as a threat.
-        db.execute(
-            "INSERT INTO scan_usage(owner_id,scanned_at) VALUES (?,?)",
-            ("account:42", stamp),
+        db.executemany(
+            """INSERT INTO scan_usage(owner_id,scanned_at,prediction,risk_score)
+               VALUES (?,?,?,?)""",
+            [
+                ("account:42", stamp, "PHISHING", 98.0),
+                ("account:42", stamp, "SUSPICIOUS", 65.0),
+                ("account:42", stamp, "LEGITIMATE", 1.0),
+            ],
         )
 
+    assert history.clear_history("account:42") == 3
     analytics = client.get("/api/admin/management/analytics").get_json()["analytics"]
     today = next(row for row in analytics["scan_activity_7d"] if row["day"] == now.date().isoformat())
     assert today["phishing"] == 1
@@ -560,3 +567,4 @@ def test_admin_threat_chart_uses_scan_verdicts_not_quota_usage(monkeypatch, tmp_
     assert today["legitimate"] == 1
     assert today["total_scans"] == 3
     assert today["threats"] == 2
+    assert analytics["scans_this_month"] >= 3
