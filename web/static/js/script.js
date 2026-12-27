@@ -388,14 +388,15 @@ function startMonthEndCountdown(elementId) {
     if (!element) return;
     const update = () => {
         const now = new Date();
-        const nextMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
-        const remainingMs = nextMonth.getTime() - now.getTime();
-        const days = Math.max(0, Math.ceil(remainingMs / 86400000));
+        const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+        const nextMonthUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1);
+        // Count only full calendar days after today; today is never included.
+        const days = Math.max(0, Math.round((nextMonthUtc - todayUtc) / 86400000) - 1);
         const value = element.querySelector("strong");
         const detail = element.querySelector("small");
         if (value) value.textContent = String(days);
-        if (detail) detail.textContent = days === 1 ? "DAY LEFT THIS MONTH" : "DAYS LEFT THIS MONTH";
-        element.setAttribute("aria-label", days + " days until the UTC month ends");
+        if (detail) detail.textContent = days === 1 ? "DAY AFTER TODAY" : "DAYS AFTER TODAY";
+        element.setAttribute("aria-label", days + " full days remain after today in the UTC month");
     };
     update();
     window.setInterval(update, 60000);
@@ -493,6 +494,8 @@ function renderOverviewInsights(records) {
         const key = day.toDateString();
         return validDates.filter(date => date.toDateString() === key).length;
     });
+    const weekTotal = $('userWeekTotal')?.querySelector('strong');
+    if (weekTotal) weekTotal.textContent = counts.reduce((sum, count) => sum + count, 0).toLocaleString();
 
     // Keep the seven original columns; clip the smooth wave fill to each bar.
     const maxCount = Math.max(1, ...counts);
