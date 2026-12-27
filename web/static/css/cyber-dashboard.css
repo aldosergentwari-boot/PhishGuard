@@ -362,33 +362,26 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 }
 
 
-/* Subtle water-like shimmer inside the Scan Analysis activity wave. */
-#overviewThreatTrend .cyber-water-ripples{
+/* Gentle falling-rain detail inside the Scan Analysis wave. */
+#overviewThreatTrend .cyber-rain-streaks{
     fill:none;
-    stroke:#b8f5ff;
-    stroke-width:1.15;
+    stroke:#c8f5ff;
+    stroke-width:1.25;
     stroke-linecap:round;
-    opacity:.19;
+    opacity:.26;
     pointer-events:none;
+    animation:cyber-rain-fall 2.8s linear infinite;
 }
-#overviewThreatTrend .cyber-water-ripples path{
-    stroke-dasharray:22 18;
-    animation:cyber-water-drift 18s linear infinite;
-}
-#overviewThreatTrend .cyber-water-ripples path:nth-child(2){
+#overviewThreatTrend .cyber-rain-streaks path:nth-child(3n){
     opacity:.62;
-    stroke-width:.9;
-    animation-duration:24s;
-    animation-direction:reverse;
 }
-#overviewThreatTrend .cyber-water-ripples path:nth-child(3){
+#overviewThreatTrend .cyber-rain-streaks path:nth-child(3n + 1){
     opacity:.42;
-    stroke-width:.8;
-    animation-duration:29s;
 }
-@keyframes cyber-water-drift{
-    to{stroke-dashoffset:-160}
+@keyframes cyber-rain-fall{
+    from{transform:translateY(-18px)}
+    to{transform:translateY(22px)}
 }
 @media(prefers-reduced-motion:reduce){
-    #overviewThreatTrend .cyber-water-ripples path{animation:none}
+    #overviewThreatTrend .cyber-rain-streaks{animation:none}
 }
