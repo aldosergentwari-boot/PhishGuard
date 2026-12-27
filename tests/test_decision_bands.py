@@ -136,6 +136,78 @@ def test_brand_impersonation_is_phishing(local_service, url):
     assert_label_matches_number(result)
 
 
+def test_bradesco_lookalike_access_domain_is_phishing(local_service):
+    result = analyze(
+        local_service,
+        "https://portalbradesco-acesso.com",
+        "LEGITIMATE",
+        18.73,
+    )
+
+    assert result["final_prediction"] == "PHISHING"
+    assert result["final_risk_score"] >= 80
+    assert result["local_intelligence"]["brand_impersonation"]["brand"] == "bradesco"
+    assert result["local_intelligence"]["brand_impersonation"]["official_url"] == "https://banco.bradesco/"
+    assert_label_matches_number(result)
+
+
+def test_dns_unavailable_with_meaningful_ml_risk_requires_review(local_service):
+    class DNSUnavailableThreat(NoThreat):
+        def analyze(self, url):
+            return {
+                "configured": False,
+                "status": "partial",
+                "match": False,
+                "providers": [{
+                    "provider": "DNS and TLS inspection",
+                    "status": "partial",
+                    "dns_status": "unavailable",
+                    "tls_status": "not_checked",
+                    "signals": ["DNS lookup unavailable"],
+                }],
+                "cached": False,
+            }
+
+    service = HybridDetectionService.__new__(HybridDetectionService)
+    service.model_service = FakeModel("LEGITIMATE", 18.73)
+    service.local_service = local_service
+    service.threat_service = DNSUnavailableThreat()
+    result = service.analyze("https://unverified-example.test")
+
+    assert result["final_prediction"] == "SUSPICIOUS"
+    assert result["final_risk_score"] >= 35
+    assert any("DNS lookup unavailable" in source for source in result["decision_sources"])
+    assert "could not be verified through DNS" in result["message"]
+    assert_label_matches_number(result)
+
+
+def test_dns_unavailable_alone_does_not_override_a_very_low_risk(local_service):
+    class DNSUnavailableThreat(NoThreat):
+        def analyze(self, url):
+            return {
+                "configured": False,
+                "status": "partial",
+                "match": False,
+                "providers": [{
+                    "provider": "DNS and TLS inspection",
+                    "status": "partial",
+                    "dns_status": "unavailable",
+                    "tls_status": "not_checked",
+                    "signals": ["DNS lookup unavailable"],
+                }],
+                "cached": False,
+            }
+
+    service = HybridDetectionService.__new__(HybridDetectionService)
+    service.model_service = FakeModel("LEGITIMATE", 4.0)
+    service.local_service = local_service
+    service.threat_service = DNSUnavailableThreat()
+    result = service.analyze("https://unverified-example.test")
+
+    assert result["final_prediction"] == "LEGITIMATE"
+    assert any("DNS lookup unavailable" in source for source in result["decision_sources"])
+
+
 def test_brand_on_a_shared_platform_is_only_suspicious(local_service):
     # Anyone can create google.github.io-style names on a shared platform.
     result = analyze(local_service, "https://paypal.github.io", "LEGITIMATE", 5.0)
