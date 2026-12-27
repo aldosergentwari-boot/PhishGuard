@@ -93,16 +93,33 @@ class ThreatIntelligenceService:
     INTERNET_CHECK_TTL_SECONDS = 10
 
     def __init__(self):
-        self.google_key = os.getenv("GOOGLE_SAFE_BROWSING_API_KEY", "").strip()
-        self.urlhaus_key = os.getenv("URLHAUS_AUTH_KEY", "").strip()
-
-        # An empty OPENPHISH_FEED_URL in .env switches the feed off.
-        feed_setting = os.getenv("OPENPHISH_FEED_URL")
-        self.feed_url = (
-            DEFAULT_OPENPHISH_FEED_URL
-            if feed_setting is None
-            else feed_setting.strip()
+        # Commercial products must not silently rely on community APIs
+        # whose terms restrict commercial use. Enable each provider only
+        # after the operator has obtained the required written authorization
+        # or commercial subscription.
+        google_authorized = _env_flag(
+            "GOOGLE_SAFE_BROWSING_COMMERCIAL_AUTHORIZED", False
         )
+        urlhaus_authorized = _env_flag(
+            "URLHAUS_COMMERCIAL_AUTHORIZED", False
+        )
+        openphish_authorized = _env_flag(
+            "OPENPHISH_COMMERCIAL_AUTHORIZED", False
+        )
+
+        self.google_key = (
+            os.getenv("GOOGLE_SAFE_BROWSING_API_KEY", "").strip()
+            if google_authorized else ""
+        )
+        self.urlhaus_key = (
+            os.getenv("URLHAUS_AUTH_KEY", "").strip()
+            if urlhaus_authorized else ""
+        )
+
+        # The public Community Feed is non-commercial. No feed is enabled
+        # by default; configure a licensed/authorized feed URL explicitly.
+        feed_setting = os.getenv("OPENPHISH_FEED_URL", "").strip()
+        self.feed_url = feed_setting if openphish_authorized else ""
 
         self.domain_age_enabled = _env_flag("ENABLE_DOMAIN_AGE_CHECK", True)
         self.new_domain_days = _env_int("NEW_DOMAIN_DAYS", 30)
@@ -142,18 +159,21 @@ class ThreatIntelligenceService:
                 "ready": bool(self.google_key),
                 "needs_key": True,
                 "shares": "full URL",
+                "commercial_authorization_required": True,
             },
             {
                 "name": "URLhaus",
                 "ready": bool(self.urlhaus_key),
                 "needs_key": True,
                 "shares": "full URL",
+                "commercial_authorization_required": True,
             },
             {
                 "name": "OpenPhish feed",
                 "ready": bool(self.feed_url),
                 "needs_key": False,
                 "shares": "nothing (list is downloaded)",
+                "commercial_authorization_required": True,
             },
             {
                 "name": "RDAP domain age",
