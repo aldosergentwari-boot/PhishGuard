@@ -5,8 +5,8 @@ def test_public_legal_pages_are_available():
     client = app.test_client()
 
     expected = {
-        "/advertising-preferences": ("Advertising Preferences", "Ads on the Free plan", "Your choices"),
-        "/privacy": ("Privacy Policy", "Offline mode", "Brevo"),
+        "/advertising-preferences": ("Advertising Preferences", "Guest and Free accounts", "Advertising availability"),
+        "/privacy": ("Privacy Policy", "account-verification", "Brevo"),
         "/terms": ("Terms of Service", "manual renewal", "acceptable use"),
         "/security-disclaimer": ("Security Disclaimer", "not a guarantee", "low risk score"),
     }
@@ -17,6 +17,9 @@ def test_public_legal_pages_are_available():
         page = response.get_data(as_text=True).lower()
         for phrase in phrases:
             assert phrase.lower() in page
+
+    privacy_page = client.get("/privacy").get_data(as_text=True).lower()
+    assert "offline mode" not in privacy_page
 
 
 def test_legal_pages_do_not_publish_a_personal_email_when_support_is_unset(monkeypatch):
