@@ -10,7 +10,7 @@ A phishing URL detection project with a Flask web dashboard, a Tkinter desktop c
 - Optional RDAP domain-age, DNS, and HTTPS certificate inspection.
 - Google Safe Browsing, URLhaus, and OpenPhish integrations only when the required commercial authorization and credentials/feed configuration are present.
 - Web dashboard with overview, URL scanner, scan history, filtering, pagination, and CSV export.
-- Desktop scanner built with Python Tkinter, with persistent device-local scan history that works offline.
+- Desktop scanner built with Python Tkinter, with persistent device-local scan history.
 - SQLite history storage.
 - URL normalization shared by dataset feature extraction and live prediction.
 
