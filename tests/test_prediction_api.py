@@ -257,3 +257,26 @@ def test_readiness_endpoint_returns_not_ready_when_database_is_unavailable(clien
     assert response.status_code == 503
     assert response.get_json()["status"] == "not_ready"
     assert response.get_json()["checks"]["database"] is False
+
+
+def test_phishguard_staging_site_is_classified_as_legitimate(client):
+    response = client.post(
+        "/api/predict",
+        json={"url": "https://phishguard-staging.onrender.com/security-disclaimer"}
+    )
+
+    assert response.status_code == 200
+    result = response.get_json()["data"]
+    assert result["prediction"] == "LEGITIMATE"
+    assert result["final_prediction"] == "LEGITIMATE"
+    assert result["risk_score"] == 0
+    assert "Trusted domain (local allowlist)" in result["decision_sources"]
+
+
+def test_other_onrender_apps_are_not_automatically_trusted(client):
+    from backend.services.local_intelligence import get_local_intelligence_service
+
+    result = get_local_intelligence_service().analyze(
+        "https://unrelated-security-check.onrender.com/login"
+    )
+    assert result["allowlist_match"] is False
