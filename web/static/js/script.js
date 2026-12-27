@@ -456,6 +456,7 @@ function renderOverviewInsights(records, historyRecords = records) {
     const averageNode = $('overviewAverageRisk');
     const levelNode = $('overviewRiskLevel');
     const sampleNode = $('overviewRiskSample');
+    const scaleNode = gauge?.querySelector('.cyber-gauge-inner span');
     const trend = $('overviewThreatTrend');
     const rows = Array.isArray(records) ? records : [];
     // Risk Gauge reflects only records still present in Scan History. The
@@ -470,15 +471,19 @@ function renderOverviewInsights(records, historyRecords = records) {
         if (!scored.length) {
             averageNode.textContent = '—';
             gauge.style.setProperty('--risk-angle', '0deg');
-            if (levelNode) levelNode.textContent = 'No risk scores available';
+            if (scaleNode) scaleNode.hidden = true;
+            if (levelNode) levelNode.textContent = 'No scan history available';
         } else {
             const average = scored.reduce((sum, value) => sum + value, 0) / scored.length;
             averageNode.textContent = average.toFixed(1);
             gauge.style.setProperty('--risk-angle', (average * 3.6) + 'deg');
+            if (scaleNode) scaleNode.hidden = false;
             if (levelNode) levelNode.textContent = average >= 70 ? 'HIGH RISK' : average >= 35 ? 'MEDIUM RISK' : 'LOW RISK';
         }
     }
-    if (sampleNode) sampleNode.textContent = scored.length + ' scored record' + (scored.length === 1 ? '' : 's') + ' loaded';
+    if (sampleNode) sampleNode.textContent = scored.length
+        ? scored.length + ' scored record' + (scored.length === 1 ? '' : 's') + ' loaded'
+        : 'Scan history is empty';
     const today = new Date();
     const days = Array.from({length: 7}, (_, index) => {
         const day = new Date(today);
