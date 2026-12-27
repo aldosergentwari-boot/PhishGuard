@@ -429,42 +429,38 @@ def management_analytics():
         scans = db.execute("SELECT COUNT(*) FROM scan_usage WHERE scanned_at>=?", (month_start,)).fetchone()[0]
         payment_counts = db.execute("""SELECT p.status,COUNT(*) AS n FROM payment_transactions p JOIN users u ON u.id=p.user_id
             WHERE LOWER(u.email)<>? GROUP BY p.status""", (owner,)).fetchall()
-        # Threat analysis must use retained scan verdicts, not scan_usage:
-        # scan_usage is a quota ledger and counts every scan without its verdict.
-        from backend.database.connection import using_postgres
-        history_table = (
-            db.execute("SELECT to_regclass('scan_history') AS table_name").fetchone()["table_name"]
-            if using_postgres()
-            else db.execute(
-                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='scan_history'"
-            ).fetchone()
-        )
+        # Platform analytics must read the retained usage ledger, never the
+        # user-deletable scan_history table. Older ledger rows may have no
+        # verdict metadata, but they still count toward total activity.
         scan_rows = db.execute(
             """SELECT substr(scanned_at, 1, 10) AS scan_day,
-                      SUM(CASE WHEN UPPER(prediction)='PHISHING' THEN 1 ELSE 0 END) AS phishing,
-                      SUM(CASE WHEN UPPER(prediction)='SUSPICIOUS' THEN 1 ELSE 0 END) AS suspicious,
-                      SUM(CASE WHEN UPPER(prediction)='LEGITIMATE' THEN 1 ELSE 0 END) AS legitimate
-               FROM scan_history
+                      COUNT(*) AS total_scans,
+                      SUM(CASE WHEN UPPER(COALESCE(prediction,''))='PHISHING' THEN 1 ELSE 0 END) AS phishing,
+                      SUM(CASE WHEN UPPER(COALESCE(prediction,''))='SUSPICIOUS' THEN 1 ELSE 0 END) AS suspicious,
+                      SUM(CASE WHEN UPPER(COALESCE(prediction,''))='LEGITIMATE' THEN 1 ELSE 0 END) AS legitimate
+               FROM scan_usage
                WHERE scanned_at >= ?
                GROUP BY substr(scanned_at, 1, 10) ORDER BY scan_day""",
             ((now - timedelta(days=6)).replace(hour=0, minute=0, second=0, microsecond=0).isoformat(),),
-        ).fetchall() if history_table else []
+        ).fetchall()
     scan_counts = {
         str(row["scan_day"]): {
             "phishing": int(row["phishing"] or 0),
             "suspicious": int(row["suspicious"] or 0),
             "legitimate": int(row["legitimate"] or 0),
+            "total_scans": int(row["total_scans"] or 0),
         }
         for row in scan_rows
     }
     scan_activity_7d = []
     for offset in range(6, -1, -1):
         day = (now.date() - timedelta(days=offset)).isoformat()
-        counts = scan_counts.get(day, {"phishing": 0, "suspicious": 0, "legitimate": 0})
+        counts = scan_counts.get(day, {
+            "phishing": 0, "suspicious": 0, "legitimate": 0, "total_scans": 0
+        })
         scan_activity_7d.append({
             "day": day,
             **counts,
-            "total_scans": counts["phishing"] + counts["suspicious"] + counts["legitimate"],
             "threats": counts["phishing"] + counts["suspicious"],
         })
     return jsonify({"success": True, "analytics": {
