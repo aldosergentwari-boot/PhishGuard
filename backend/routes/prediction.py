@@ -233,6 +233,7 @@ def predict_url():
             "risk_score": analysis["final_risk_score"],
             "final_prediction": analysis["final_prediction"],
             "decision_sources": analysis["decision_sources"],
+            "ml_confidence_applicable": analysis["ml_confidence_applicable"],
             "threat_intelligence": analysis["threat_intelligence"],
             "detection_mode": analysis["detection_mode"],
             "indicators": analysis["indicators"],
