@@ -139,7 +139,11 @@ class HybridDetectionService:
             and not _on_shared_platform(local_result["domain"])
         )
 
-        trusted_domain_override = allowlist_match and not (blocklist_match or external_match)
+        trusted_domain_override = (
+            allowlist_match
+            and not (blocklist_match or external_match or brand_match)
+            and local_result["rule_risk_score"] < RULE_THRESHOLD
+        )
         ml_confidence_applicable = not trusted_domain_override
 
         if trusted_domain_override:
@@ -151,10 +155,7 @@ class HybridDetectionService:
         # Trusted (allowlisted) domains are never treated as "new".
         new_domain = bool(
             threat_result.get("newly_registered")
-            and not (
-                allowlist_match
-                and not (blocklist_match or external_match)
-            )
+            and not trusted_domain_override
         )
 
         final_risk_score = max(
@@ -172,7 +173,7 @@ class HybridDetectionService:
         # A trusted (allowlisted) domain is neutralised BEFORE the label is
         # chosen, so a high ML score can no longer turn it into SUSPICIOUS.
         # Its risk is shown as 0; the raw ML score stays in ml_result.
-        if allowlist_match and not (blocklist_match or external_match):
+        if trusted_domain_override:
             final_risk_score = 0
 
         # Evidence that does not come from the ML model alone.
@@ -277,7 +278,7 @@ class HybridDetectionService:
                 if provider.get("match")
             )
 
-        if allowlist_match and not (blocklist_match or external_match):
+        if trusted_domain_override:
             decision_sources.append("Trusted domain (local allowlist)")
 
         if not decision_sources:
