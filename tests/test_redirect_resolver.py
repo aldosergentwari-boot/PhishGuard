@@ -74,3 +74,55 @@ def test_enforces_redirect_hop_limit(monkeypatch):
 
     assert result["status"] == "blocked_or_unavailable"
     assert "hop limit" in result["reason"]
+
+
+def test_http_connection_uses_the_validated_ip_not_a_second_dns_lookup(monkeypatch):
+    connected = []
+    sent = []
+
+    class FakeSocket:
+        def settimeout(self, timeout):
+            self.timeout = timeout
+
+        def sendall(self, data):
+            sent.append(data)
+
+        def recv(self, size):
+            return b"HTTP/1.1 200 OK\\r\\nContent-Length: 0\\r\\n\\r\\n"
+
+        def close(self):
+            pass
+
+    def public_dns(host, port, type):
+        return [
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("8.8.8.8", port)),
+        ]
+
+    def fake_connect(address, timeout):
+        connected.append(address)
+        return FakeSocket()
+
+    monkeypatch.setattr(socket, "getaddrinfo", public_dns)
+    monkeypatch.setattr(socket, "create_connection", fake_connect)
+
+    status, headers = resolver._request_head(
+        resolver.urlparse("http://redirect.example/path"),
+        80,
+        1.0,
+    )
+
+    assert status == 200
+    assert connected == [("8.8.8.8", 80)]
+    assert b"Host: redirect.example" in sent[0]
+
+
+def test_mixed_public_and_private_dns_answers_are_rejected(monkeypatch):
+    def mixed_dns(host, port, type):
+        return [
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("8.8.8.8", port)),
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("10.0.0.8", port)),
+        ]
+
+    monkeypatch.setattr(socket, "getaddrinfo", mixed_dns)
+    with pytest.raises(resolver.RedirectResolutionError):
+        resolver._resolve_public_ips("mixed.example", 443)
