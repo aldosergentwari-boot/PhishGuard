@@ -1873,100 +1873,37 @@ function setSidebar(open) {
 ========================================= */
 
 function loadModePreference() {
-    try {
-        const saved = window.localStorage.getItem(MODE_STORAGE_KEY);
-
-        // PhishGuard always uses online security checks.
-        state.onlineMode = true; // Always use the online security service.
-    } catch {
-        state.onlineMode = true;
-    }
-}
-
-function saveModePreference() {
-    try {
-        window.localStorage.setItem(
-            MODE_STORAGE_KEY,
-            'online'
-        );
-    } catch {
-        /* storage can be blocked; the switch still works for this visit */
-    }
+    // URL checks always use the configured PhishGuard security service.
+    state.onlineMode = true;
 }
 
 function renderModeUI() {
-    const button = $('modeToggle');
     const label = $('modeToggleText');
     const hint = $('modeHintText');
     const sidebar = $('sidebarMode');
+    const noInternet = state.internet === false;
 
-    const online = state.onlineMode;
-    const noInternet = online && state.internet === false;
-
-    let text;
-    let cssClass;
-    let hintText;
-    let sidebarText;
-
-    if (!online) {
-        text = 'SERVICE UNAVAILABLE';
-        cssClass = 'mode-fallback';
-        hintText = 'Connect to the PhishGuard security service to analyze URLs and retrieve current threat intelligence.';
-        sidebarText = 'Security service connection required';
-    } else if (noInternet) {
-        text = 'SERVICE UNAVAILABLE';
-        cssClass = 'mode-fallback';
-        hintText = 'The PhishGuard service is currently unreachable. Check your connection and try again.';
-        sidebarText = 'Security service unavailable';
-    } else {
-        text = 'ONLINE MODE';
-        cssClass = 'mode-online';
-        hintText = 'Each scan also checks a live phishing feed ' +
-            'and the domain\u2019s registration age (to catch brand-new sites). ' +
-            'The page is never opened. Only the domain name is sent for the ' +
-            'age check; if API keys are set, Google Safe Browsing and ' +
-            'URLhaus receive the full URL.';
-        sidebarText = 'Online security checks enabled';
-    }
-
-    if (button) {
-        button.classList.remove('mode-online', 'mode-offline', 'mode-fallback');
-        button.classList.add(cssClass);
-        button.setAttribute('aria-pressed', String(online));
-    }
-
-    if (label) {
-        // "ONLINE" always shows; " MODE" / "· NO INTERNET" are hidden on
-        // narrow screens by CSS, where a warning sign is shown instead.
-        const word = text.split(' ')[0];
-
-        label.innerHTML =
-            word +
-            (noInternet ? '<span class="mode-warn"> ⚠</span>' : '') +
-            '<span class="mode-long">' + text.slice(word.length) + '</span>';
-    }
-
-    button?.setAttribute('aria-label', text);
+    const text = noInternet ? 'SERVICE UNAVAILABLE' : 'PROTECTION ACTIVE';
+    const hintText = noInternet
+        ? 'The PhishGuard service is currently unreachable. Check your connection and try again.'
+        : 'PhishGuard evaluates URL structure, brand patterns, and available threat-intelligence signals.';
+    if (label) label.textContent = text;
     if (hint) hint.textContent = hintText;
-    if (sidebar) sidebar.textContent = sidebarText;
+    if (sidebar) sidebar.textContent = noInternet
+        ? 'Security service unavailable'
+        : 'Protection workspace ready';
 }
 
 async function refreshServiceStatus() {
     const dot = $('serviceStatusDot');
     const label = $('serviceStatusText');
-    const update = online => { if (dot) dot.classList.toggle('is-offline', !online); if (label) label.textContent = online ? 'SERVICE ONLINE' : 'SERVICE UNREACHABLE'; };
+    const update = available => { if (dot) dot.classList.toggle('is-offline', !available); if (label) label.textContent = available ? 'SERVICE READY' : 'SERVICE UNAVAILABLE'; };
     if (!navigator.onLine) { update(false); return; }
     try { const response = await fetch('/api/status', {credentials:'same-origin', cache:'no-store'}); if (!response.ok) throw new Error('Service unavailable'); const payload = await response.json(); update(payload?.success === true); }
     catch (_) { update(false); }
 }
 async function refreshInternetStatus() {
-    // Check the online security service connection on startup.
-    if (!state.onlineMode) {
-        state.internet = false;
-        renderModeUI();
-        return;
-    }
-
+    // Check whether the PhishGuard security service can be reached.
     try {
         const response = await fetch(API.status, {
             credentials: 'same-origin'
@@ -1980,28 +1917,6 @@ async function refreshInternetStatus() {
     }
 
     renderModeUI();
-}
-
-function toggleMode() {
-    state.onlineMode = !state.onlineMode;
-
-    saveModePreference();
-    renderModeUI();
-
-    showToast(
-        state.onlineMode
-            ? 'Online mode on: scans also use live online checks.'
-            : 'Security service checks are paused.',
-        'info'
-    );
-
-    void refreshServiceStatus();
-    if (state.onlineMode) {
-        void refreshInternetStatus();
-    } else {
-        state.internet = false;
-        renderModeUI();
-    }
 }
 
 /* =========================================
@@ -2777,7 +2692,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     loadModePreference();
     renderModeUI();
-    $('modeToggle')?.addEventListener('click', toggleMode);
     if (state.onlineMode) {
         void refreshInternetStatus();
     }
