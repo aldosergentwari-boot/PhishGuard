@@ -20,6 +20,7 @@ def intelligence(tmp_path, monkeypatch):
         "https://paypal.com.security-check.example/login",
         "https://paypa1.com/login",
         "https://g00gle.com/account",
+        "https://paypa1.example.com/login",
     ],
 )
 def test_brand_lookalike_domains_are_detected(intelligence, url):
