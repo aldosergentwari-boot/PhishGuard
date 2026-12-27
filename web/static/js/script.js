@@ -462,10 +462,10 @@ function renderOverviewInsights(records) {
         }).length;
     });
     // Keep the seven original columns; clip the smooth wave fill to each bar.
-    const maxCount = Math.max(1, ...counts);
+    const maxCount = Math.max(1, Number(state.scanLimit) || 10);
     const left = 70, step = 93, baseline = 150, maxWaveHeight = 90;
     const points = counts.map((count,index)=>({
-        x:left+(index*step), y:baseline-((count/maxCount)*maxWaveHeight), count,
+        x:left+(index*step), y:baseline-(Math.min(1,count/maxCount)*maxWaveHeight), count,
         day:days[index].toLocaleDateString(undefined,{weekday:'short'})
     }));
     const wave = points.reduce((path,point,index)=>{
