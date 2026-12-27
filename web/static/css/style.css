@@ -1020,19 +1020,23 @@ html,body{max-width:100%;overflow-x:clip}
 @media(max-width:600px){.about-feature-grid{grid-template-columns:1fr}.about-feature-card{padding:14px}.about-hero{align-items:flex-start;gap:15px;padding:18px}.about-logo{width:55px;height:55px;border-radius:14px;font-size:18px}.about-hero h2{font-size:21px}.about-workflow{padding:14px}}
 
 
-/* Advertising Preferences policy page */
-.policy-hero{display:flex;align-items:center;gap:20px;padding:25px;margin-bottom:18px;background:linear-gradient(130deg,rgba(30,62,91,.65),rgba(17,26,43,.96))}
+/* Advertising Preferences — dedicated policy-page presentation */
+#page-adpreferences{position:relative;isolation:isolate;padding-bottom:24px}
+#page-adpreferences::before{content:"";position:absolute;z-index:-1;pointer-events:none;top:110px;right:1%;width:min(38vw,430px);height:430px;opacity:.11;background-repeat:no-repeat;background-size:contain;background-position:center;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 500' fill='none'%3E%3Ccircle cx='250' cy='250' r='210' stroke='%2378C9E8' stroke-width='2' stroke-dasharray='5 12'/%3E%3Ccircle cx='250' cy='250' r='164' stroke='%2378C9E8' stroke-opacity='.6'/%3E%3Cpath d='M170 190h160a24 24 0 0 1 24 24v100a24 24 0 0 1-24 24H170a24 24 0 0 1-24-24V214a24 24 0 0 1 24-24Z' stroke='%2387D8C8' stroke-width='5'/%3E%3Cpath d='m180 225 70 55 70-55M205 305h90' stroke='%2387D8C8' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M250 55v34m0 322v34M55 250h34m322 0h34' stroke='%2378C9E8' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='250' cy='55' r='7' fill='%2378C9E8'/%3E%3Ccircle cx='445' cy='250' r='7' fill='%2387D8C8'/%3E%3C/svg%3E")}
+#page-adpreferences .page-heading{position:relative;z-index:1;margin-bottom:22px}
+.ad-policy-document{position:relative;z-index:1;width:min(960px,100%);margin:0 auto;padding:clamp(22px,4.5vw,48px);border:1px solid var(--border);border-radius:20px;background:linear-gradient(145deg,rgba(17,31,49,.98),rgba(10,19,32,.98));box-shadow:0 24px 70px #0004}
+.ad-policy-document .policy-hero{display:flex;align-items:center;gap:20px;padding:0 0 25px;margin:0 0 24px;border:0;border-bottom:1px solid var(--border);border-radius:0;background:transparent;box-shadow:none}
 .policy-hero-icon{display:grid;place-items:center;width:62px;height:62px;flex:0 0 62px;border:1px solid #57b8d344;border-radius:18px;background:#2b78951c;color:var(--cyan);font-size:31px}
 .policy-hero h2{margin:6px 0;font-size:20px}
 .policy-hero p,.ad-policy-section p,.ad-policy-note p{color:var(--muted);font-size:12px;line-height:1.8}
-.ad-policy-section,.ad-policy-note{padding:20px 22px;margin-bottom:12px}
+.ad-policy-section,.ad-policy-note{padding:20px 0;margin:0;border:0;border-top:1px solid var(--border);border-radius:0;background:transparent;box-shadow:none}
 .ad-policy-section h2,.ad-policy-note h2{margin:0 0 8px;font-size:14px;color:var(--text)}
 .ad-policy-section p:last-child,.ad-policy-note p{margin-bottom:0}
 .inline-policy-link{border:0;padding:0;background:none;color:var(--cyan);font:inherit;font-weight:750;text-decoration:underline;cursor:pointer}
-.ad-policy-note{border-color:#4b9bc344;background:linear-gradient(130deg,#19354a66,#111b2b)}
+.ad-policy-note{padding:17px 18px;margin-top:8px;border:1px solid #4b9bc344;border-radius:12px;background:linear-gradient(130deg,#19354a66,#111b2b)}
 .ad-policy-note h2{color:var(--cyan)}
-.policy-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px;margin:18px 0}
-@media(max-width:600px){.policy-hero{align-items:flex-start;padding:17px;gap:13px}.policy-hero-icon{width:46px;height:46px;flex-basis:46px;border-radius:13px;font-size:24px}.policy-hero h2{font-size:17px}.ad-policy-section,.ad-policy-note{padding:16px}.policy-actions>*{flex:1 1 100%}}
+.policy-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px;margin:22px auto 0;width:min(960px,100%)}
+@media(max-width:600px){#page-adpreferences::before{top:130px;right:-20%;width:75vw;height:75vw;opacity:.07}.ad-policy-document{padding:20px 17px;border-radius:14px}.ad-policy-document .policy-hero{align-items:flex-start;padding-bottom:19px;gap:13px}.policy-hero-icon{width:46px;height:46px;flex-basis:46px;border-radius:13px;font-size:24px}.policy-hero h2{font-size:17px}.ad-policy-section,.ad-policy-note{padding:16px 0}.ad-policy-note{padding:15px}.policy-actions>*{flex:1 1 100%}}
 
 
 /* Dedicated notification centre */
