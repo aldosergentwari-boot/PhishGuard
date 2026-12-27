@@ -1619,6 +1619,16 @@ async function submitAdminCreditGrant(event) {
     }
 }
 
+async function runUserRefresh(button, task) {
+    if (!button || button.dataset.refreshing === 'true') return;
+    const originalLabel = button.textContent.trim();
+    button.dataset.refreshing = 'true'; button.disabled = true;
+    button.setAttribute('aria-busy', 'true'); button.classList.add('is-refreshing');
+    try { await task(); }
+    catch (error) { console.error('[PhishGuard] Refresh failed:', error); showToast('Refresh failed: ' + (error?.message || 'Please try again.'), 'error'); }
+    finally { button.disabled = false; button.removeAttribute('aria-busy'); button.classList.remove('is-refreshing'); button.dataset.refreshing = 'false'; if (originalLabel) button.textContent = originalLabel; }
+}
+
 function bindEvents() {
     // Accessible show/hide controls for account passwords
     document.querySelectorAll('[data-password-toggle]').forEach(button => {
@@ -1676,7 +1686,7 @@ function bindEvents() {
         }
     });
     $('accountViewPlans')?.addEventListener('click', () => goToPage('pricing'));
-    $('refreshAccountNotifications')?.addEventListener('click', () => { void loadAccountNotifications(); });
+    $('refreshAccountNotifications')?.addEventListener('click', event => runUserRefresh(event.currentTarget, loadAccountNotifications));
     $('markAllNotificationsRead')?.addEventListener('click', markAllNotificationsRead);
     $('deleteAllNotifications')?.addEventListener('click', deleteAllAccountNotifications);
     $('notificationsList')?.addEventListener('click', event => {
@@ -1688,7 +1698,7 @@ function bindEvents() {
         const button = event.target.closest('[data-notification-read]');
         if (button) void markNotificationRead(button.dataset.notificationRead);
     });
-    $('refreshAccountPayments')?.addEventListener('click', () => { void loadAccountPayments(); });
+    $('refreshAccountPayments')?.addEventListener('click', event => runUserRefresh(event.currentTarget, loadAccountPayments));
     $('userProfileImage')?.addEventListener('change', previewUserProfileImage);
     $('userRemovePhoto')?.addEventListener('click', removeUserProfileImage);
     $('userProfileForm')?.addEventListener('submit', saveUserProfile);
@@ -1722,7 +1732,7 @@ function bindEvents() {
         goToPage('scanner');
     });
 
-    $('refreshOverview')?.addEventListener('click', () => { void loadOverview(false); });
+    $('refreshOverview')?.addEventListener('click', event => runUserRefresh(event.currentTarget, () => loadOverview(false)));
 
     // Scanner
     $('scanForm')?.addEventListener(
@@ -1748,7 +1758,7 @@ function bindEvents() {
     });
 
     // History buttons
-    $('refreshHistory')?.addEventListener('click', () => { void loadHistory(); });
+    $('refreshHistory')?.addEventListener('click', event => runUserRefresh(event.currentTarget, loadHistory));
 
     $('clearHistory')?.addEventListener(
         'click',
