@@ -1,3 +1,5 @@
+from datetime import datetime, timedelta, timezone
+
 from backend.services.threat_intelligence import ThreatIntelligenceService
 
 
@@ -100,7 +102,7 @@ def test_google_web_risk_positive_match_is_reported(monkeypatch):
         return FakeResponse({
             "threat": {
                 "threatTypes": ["SOCIAL_ENGINEERING"],
-                "expireTime": "2026-12-27T18:00:00Z",
+                "expireTime": (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat(),
             }
         })
 
@@ -114,3 +116,27 @@ def test_google_web_risk_positive_match_is_reported(monkeypatch):
     assert result["match"] is True
     assert result["providers"][0]["provider"] == "Google Web Risk"
     assert result["providers"][0]["details"] == ["SOCIAL_ENGINEERING"]
+
+
+def test_google_web_risk_expired_match_is_not_used(monkeypatch):
+    monkeypatch.delenv("GOOGLE_SAFE_BROWSING_API_KEY", raising=False)
+    monkeypatch.delenv("URLHAUS_AUTH_KEY", raising=False)
+    monkeypatch.setenv("GOOGLE_WEB_RISK_API_KEY", "web-risk-key")
+
+    def fake_get(url, **kwargs):
+        return FakeResponse({
+            "threat": {
+                "threatTypes": ["SOCIAL_ENGINEERING"],
+                "expireTime": "2020-01-01T00:00:00Z",
+            }
+        })
+
+    monkeypatch.setattr(
+        "backend.services.threat_intelligence.requests.get", fake_get
+    )
+    result = ThreatIntelligenceService().analyze(
+        "https://expired-threat.example/"
+    )
+
+    assert result["match"] is False
+    assert result["providers"][0]["status"] == "unavailable"
