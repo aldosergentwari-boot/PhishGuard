@@ -305,31 +305,33 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 }
 
 
-/* Keep the Risk Gauge compact when Scan Analysis gains its summary metrics. */
+/* Keep Risk Gauge and Scan Analysis panels equal in height. */
 #page-overview .cyber-insights-grid{
-    align-items:start;
+    align-items:stretch;
+}
+#page-overview .cyber-gauge-panel,
+#page-overview .cyber-trend-panel{
+    height:100%;
+    min-height:0;
 }
 #page-overview .cyber-gauge-panel{
-    align-self:start;
-    height:fit-content;
+    display:flex;
+    flex-direction:column;
 }
 #page-overview .cyber-gauge-wrap{
-    padding:8px 0 2px;
+    flex:1 1 auto;
+    display:grid;
+    place-items:center;
+    padding:8px 0 6px;
 }
-#page-overview .cyber-scan-summary{
-    margin-top:9px;
-    gap:8px;
-}
-#page-overview .cyber-scan-metric{
-    padding:9px 10px;
-    gap:4px;
-}
-#page-overview .cyber-scan-metric strong{
-    font-size:18px;
+#page-overview .cyber-gauge-caption{
+    margin-top:auto;
 }
 @media(max-width:760px){
-    #page-overview .cyber-insights-grid{align-items:stretch}
-    #page-overview .cyber-gauge-panel{height:auto}
+    #page-overview .cyber-gauge-panel,
+    #page-overview .cyber-trend-panel{
+        height:auto;
+    }
 }
 
 
