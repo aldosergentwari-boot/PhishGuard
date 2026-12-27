@@ -464,11 +464,11 @@ function renderOverviewInsights(records) {
         return day;
     });
     const validDates = rows.map(record => {
-        const verdict = getPrediction(record);
+        // Usage events may predate analytics metadata; their timestamps still
+        // count toward activity even when a deleted history row removed details.
         const raw = record?.scanned_at ?? record?.created_at;
         const date = raw ? new Date(raw) : null;
-        return ['PHISHING', 'SUSPICIOUS', 'LEGITIMATE'].includes(verdict) &&
-            date && !Number.isNaN(date.getTime()) ? date : null;
+        return date && !Number.isNaN(date.getTime()) ? date : null;
     }).filter(Boolean);
     const counts = days.map(day => {
         const key = day.toDateString();
