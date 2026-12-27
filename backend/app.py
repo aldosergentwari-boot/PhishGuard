@@ -324,7 +324,7 @@ def create_app():
         valid_support_email = bool(
             re.fullmatch(r"[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+", configured_support_email)
         )
-        support_email = configured_support_email if valid_support_email else "aldosergentwari@gmail.com"
+        support_email = configured_support_email if valid_support_email else ""
         return render_template(
             "legal.html",
             page_title=page_title,
