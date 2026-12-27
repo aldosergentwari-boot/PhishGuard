@@ -1676,7 +1676,7 @@ function bindEvents() {
         }
     });
     $('accountViewPlans')?.addEventListener('click', () => goToPage('pricing'));
-    $('refreshAccountNotifications')?.addEventListener('click', loadAccountNotifications);
+    $('refreshAccountNotifications')?.addEventListener('click', () => { void loadAccountNotifications(); });
     $('markAllNotificationsRead')?.addEventListener('click', markAllNotificationsRead);
     $('deleteAllNotifications')?.addEventListener('click', deleteAllAccountNotifications);
     $('notificationsList')?.addEventListener('click', event => {
@@ -1688,7 +1688,7 @@ function bindEvents() {
         const button = event.target.closest('[data-notification-read]');
         if (button) void markNotificationRead(button.dataset.notificationRead);
     });
-    $('refreshAccountPayments')?.addEventListener('click', loadAccountPayments);
+    $('refreshAccountPayments')?.addEventListener('click', () => { void loadAccountPayments(); });
     $('userProfileImage')?.addEventListener('change', previewUserProfileImage);
     $('userRemovePhoto')?.addEventListener('click', removeUserProfileImage);
     $('userProfileForm')?.addEventListener('submit', saveUserProfile);
@@ -1722,7 +1722,7 @@ function bindEvents() {
         goToPage('scanner');
     });
 
-    $('refreshOverview')?.addEventListener('click', loadOverview);
+    $('refreshOverview')?.addEventListener('click', () => { void loadOverview(false); });
 
     // Scanner
     $('scanForm')?.addEventListener(
@@ -1748,7 +1748,7 @@ function bindEvents() {
     });
 
     // History buttons
-    $('refreshHistory')?.addEventListener('click', loadHistory);
+    $('refreshHistory')?.addEventListener('click', () => { void loadHistory(); });
 
     $('clearHistory')?.addEventListener(
         'click',
