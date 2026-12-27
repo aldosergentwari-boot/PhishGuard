@@ -41,7 +41,11 @@ BRAND_DOMAINS = {
     "airtel": {"airtel.co.rw", "airtel.com"},
     "steam": {"steampowered.com", "steamcommunity.com"},
     "att": {"att.com", "att.net"},
-} 
+    "bradesco": {
+        "banco.bradesco", "bradesco.bradesco", "bradesco.com.br",
+        "bradescoasset.com.br", "bradescobbi.com.br", "bradescobank",
+    },
+}
 BRAND_OFFICIAL_URLS = {
     "paypal": "https://www.paypal.com/",
     "google": "https://www.google.com/",
@@ -67,6 +71,7 @@ BRAND_OFFICIAL_URLS = {
     "airtel": "https://www.airtel.com/",
     "steam": "https://store.steampowered.com/",
     "att": "https://www.att.com/",
+    "bradesco": "https://banco.bradesco/",
 }
 
 BRAND_ACTION_WORDS = (
@@ -74,6 +79,7 @@ BRAND_ACTION_WORDS = (
     "password", "update", "confirm", "recover", "wallet", "support",
     "suspended", "unlock", "billing", "payment", "webscr",
     "refund", "reward", "winner", "promo", "claim", "prize", "giveaway", "help",
+    "acesso", "entrar", "senha", "conta", "pagamento",
 )
 
 
@@ -269,10 +275,27 @@ class LocalIntelligenceService:
                 )
             )
 
-            if exact_brand_subdomain or lookalike_brand or (brand_in_host and action_in_url):
+            embedded_brand_with_action = (
+                len(brand) >= 5
+                and any(
+                    skeleton_brand in _domain_skeleton(label)
+                    for label in candidate_labels
+                    if _domain_skeleton(label) != skeleton_brand
+                )
+                and action_in_url
+            )
+
+            if (
+                exact_brand_subdomain
+                or lookalike_brand
+                or embedded_brand_with_action
+                or (brand_in_host and action_in_url)
+            ):
                 reason = (
                     "Brand name used as a subdomain on an unrelated domain."
                     if exact_brand_subdomain else
+                    "Domain combines a known brand name with access or account language."
+                    if embedded_brand_with_action else
                     "Domain closely imitates a known brand name."
                     if lookalike_brand else
                     "Brand name combined with account/security language on an unrelated domain."
