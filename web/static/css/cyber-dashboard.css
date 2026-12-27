@@ -358,37 +358,3 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     #overviewThreatTrend .cyber-scan-metric{padding:8px 10px}
     #overviewThreatTrend .cyber-scan-metric strong{font-size:16px}
 }
-
-
-
-
-/* Keep Total Scans inside Scan Analysis as a lightweight, unboxed footer. */
-#overviewThreatTrend .cyber-total-scans{
-    display:flex;
-    align-items:baseline;
-    justify-content:flex-end;
-    gap:7px;
-    margin:0 3px 0;
-    padding:2px 0 0;
-    border:0;
-    background:none;
-    box-shadow:none;
-}
-#overviewThreatTrend .cyber-total-scans span{
-    color:#91abc8;
-    font-size:9px;
-    font-weight:700;
-    letter-spacing:.09em;
-    text-transform:uppercase;
-}
-#overviewThreatTrend .cyber-total-scans strong{
-    color:#e3f5ff;
-    font-size:16px;
-    line-height:1.1;
-    font-weight:750;
-    font-variant-numeric:tabular-nums;
-}
-#overviewThreatTrend .cyber-total-scans small{
-    color:#7893b2;
-    font-size:9px;
-}
