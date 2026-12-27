@@ -451,16 +451,51 @@ function renderOverviewInsights(records) {
         day.setDate(day.getDate() - (6 - index));
         return day;
     });
+    const validDates = rows.map(record => {
+        const verdict = getPrediction(record);
+        const raw = record?.scanned_at ?? record?.created_at;
+        const date = raw ? new Date(raw) : null;
+        return ['PHISHING', 'SUSPICIOUS', 'LEGITIMATE'].includes(verdict) &&
+            date && !Number.isNaN(date.getTime()) ? date : null;
+    }).filter(Boolean);
     const counts = days.map(day => {
         const key = day.toDateString();
-        return rows.filter(record => {
-            const verdict = getPrediction(record);
-            if (!['PHISHING', 'SUSPICIOUS', 'LEGITIMATE'].includes(verdict)) return false;
-            const raw = record?.scanned_at ?? record?.created_at;
-            const date = raw ? new Date(raw) : null;
-            return date && !Number.isNaN(date.getTime()) && date.toDateString() === key;
-        }).length;
+        return validDates.filter(date => date.toDateString() === key).length;
     });
+
+    // Summary metrics: the chart covers the latest seven days; weekly average
+    // uses every calendar week represented in the loaded scan history.
+    const sevenDayTotal = counts.reduce((sum, count) => sum + count, 0);
+    const peakIndex = counts.indexOf(Math.max(...counts));
+    const peakDay = sevenDayTotal ? days[peakIndex].toLocaleDateString(undefined, {weekday: 'short'}) : '—';
+    let weeklyAverage = 0;
+    if (validDates.length) {
+        const weekStart = date => {
+            const value = new Date(date);
+            value.setHours(0, 0, 0, 0);
+            value.setDate(value.getDate() - ((value.getDay() + 6) % 7));
+            return value.getTime();
+        };
+        const firstWeek = Math.min(...validDates.map(weekStart));
+        const currentWeek = weekStart(today);
+        const weekCount = Math.max(1, Math.floor((currentWeek - firstWeek) / 604800000) + 1);
+        weeklyAverage = validDates.length / weekCount;
+    }
+    const previousWindowStart = new Date(today);
+    previousWindowStart.setHours(0, 0, 0, 0);
+    previousWindowStart.setDate(previousWindowStart.getDate() - 13);
+    const previousWindowEnd = new Date(today);
+    previousWindowEnd.setHours(23, 59, 59, 999);
+    previousWindowEnd.setDate(previousWindowEnd.getDate() - 7);
+    const previousSevenDayTotal = validDates.filter(date =>
+        date >= previousWindowStart && date <= previousWindowEnd
+    ).length;
+    const trendLabel = sevenDayTotal > previousSevenDayTotal ? 'Increasing' :
+        sevenDayTotal < previousSevenDayTotal ? 'Decreasing' : 'Stable';
+    const trendClass = sevenDayTotal > previousSevenDayTotal ? 'up' :
+        sevenDayTotal < previousSevenDayTotal ? 'down' : 'stable';
+    const trendSymbol = trendClass === 'up' ? '↑' : trendClass === 'down' ? '↓' : '→';
+
     // Keep the seven original columns; clip the smooth wave fill to each bar.
     const maxCount = Math.max(1, ...counts);
     const left = 70, step = 93, baseline = 150, maxWaveHeight = 90;
@@ -484,7 +519,13 @@ function renderOverviewInsights(records) {
     trend.innerHTML = '<svg class="cyber-wave-svg" viewBox="0 0 700 188" role="img" aria-label="Seven day scan analysis columns with a continuous wave-shaped fill">'+
         '<defs><linearGradient id="scanWaveFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#24c9f4" stop-opacity=".92"/><stop offset="48%" stop-color="#278fe9" stop-opacity=".72"/><stop offset="100%" stop-color="#514bd8" stop-opacity=".42"/></linearGradient><linearGradient id="scanWaveLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#35d8ed"/><stop offset="55%" stop-color="#259df0"/><stop offset="100%" stop-color="#655cf0"/></linearGradient><clipPath id="scanWaveBars">'+clips+'</clipPath></defs>'+
         bars+'<path d="'+area+'" class="cyber-wave-fill" clip-path="url(#scanWaveBars)"/>'+
-        '<path d="'+wave+'" class="cyber-wave-line"/></svg>';
+        '<path d="'+wave+'" class="cyber-wave-line"/></svg>'+
+        '<div class="cyber-scan-summary" aria-label="Scan analysis summary">'+
+        '<div class="cyber-scan-metric"><span>Total Scans</span><strong>'+sevenDayTotal.toLocaleString()+'</strong><small>Last 7 days</small></div>'+
+        '<div class="cyber-scan-metric"><span>Peak Day</span><strong>'+escapeHtml(peakDay)+'</strong><small>Highest activity</small></div>'+
+        '<div class="cyber-scan-metric"><span>Weekly Average</span><strong>'+weeklyAverage.toFixed(1)+'</strong><small>Scans per week · history</small></div>'+
+        '<div class="cyber-scan-metric"><span>Trend</span><strong class="cyber-trend-'+trendClass+'">'+trendSymbol+' '+trendLabel+'</strong><small>vs previous 7 days</small></div>'+
+        '</div>';
 }
 
 
