@@ -39,5 +39,6 @@ jobs:
         if: always()
         run: |
           node --check web/static/js/script.js
+          node --check web/static/js/admin_dashboard_extras.js
           node --check web/static/js/subscription_request.js
           node --check web/static/js/subscription_requests_admin.js
