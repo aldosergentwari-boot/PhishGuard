@@ -62,8 +62,12 @@
         </section>
         {% endfor %}
         <div class="legal-notice">
+            {% if show_setup_notice %}
+            Official support email not configured yet.
+            {% else %}
             Contact:
             <a href="mailto:{{ support_email }}">{{ support_email }}</a>
+            {% endif %}
         </div>
         <nav class="legal-links" aria-label="Other legal pages">
             <a href="/privacy">Privacy Policy</a>
