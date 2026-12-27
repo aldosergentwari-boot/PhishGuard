@@ -449,6 +449,23 @@ def management_analytics():
         }
         for row in scan_rows
     }
+    # Use the combined monthly plan allowance as the chart scale, rather than
+    # normalizing to the busiest day (which made one scan fill the entire chart).
+    from backend.services.plan_service import get_account_plan, get_usage
+    with auth_service.connection() as db:
+        account_rows = db.execute(
+            "SELECT id FROM users WHERE is_active=1 AND LOWER(email)<>?",
+            (_owner_email(),),
+        ).fetchall()
+    scan_capacity_monthly = 0
+    for account in account_rows:
+        account_id = int(account["id"])
+        account_plan = get_account_plan(account_id)
+        account_usage = get_usage(f"account:{account_id}", account_plan["plan_id"])
+        scan_capacity_monthly += max(0, int(account_usage.get("scans_limit") or 0))
+    # Preserve a small guest baseline when there are no active registered accounts.
+    scan_capacity_monthly = max(10, scan_capacity_monthly)
+
     scan_activity_7d = []
     for offset in range(6, -1, -1):
         day = (now.date() - timedelta(days=offset)).isoformat()
@@ -462,7 +479,8 @@ def management_analytics():
         "total_users": users, "active_users": active, "paid_subscribers": paid,
         "conversion_rate": round((paid / users * 100), 2) if users else 0,
         "lifetime_revenue": round(revenue, 2), "revenue_this_month": round(monthly, 2),
-        "scans_this_month": scans, "scan_activity_7d": scan_activity_7d, "payment_counts": {r["status"]: r["n"] for r in payment_counts},
+        "scans_this_month": scans, "scan_activity_7d": scan_activity_7d,
+        "scan_capacity_monthly": scan_capacity_monthly, "payment_counts": {r["status"]: r["n"] for r in payment_counts},
         "currency_note": "Revenue is the sum of recorded transaction amounts; compare currencies separately where multiple currencies are used."
     }})
 
