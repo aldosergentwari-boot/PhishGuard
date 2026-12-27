@@ -360,3 +360,35 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     #overviewThreatTrend .cyber-scan-metric{padding:8px 10px}
     #overviewThreatTrend .cyber-scan-metric strong{font-size:16px}
 }
+
+
+/* Subtle water-like shimmer inside the Scan Analysis activity wave. */
+#overviewThreatTrend .cyber-water-ripples{
+    fill:none;
+    stroke:#b8f5ff;
+    stroke-width:1.15;
+    stroke-linecap:round;
+    opacity:.19;
+    pointer-events:none;
+}
+#overviewThreatTrend .cyber-water-ripples path{
+    stroke-dasharray:22 18;
+    animation:cyber-water-drift 18s linear infinite;
+}
+#overviewThreatTrend .cyber-water-ripples path:nth-child(2){
+    opacity:.62;
+    stroke-width:.9;
+    animation-duration:24s;
+    animation-direction:reverse;
+}
+#overviewThreatTrend .cyber-water-ripples path:nth-child(3){
+    opacity:.42;
+    stroke-width:.8;
+    animation-duration:29s;
+}
+@keyframes cyber-water-drift{
+    to{stroke-dashoffset:-160}
+}
+@media(prefers-reduced-motion:reduce){
+    #overviewThreatTrend .cyber-water-ripples path{animation:none}
+}
