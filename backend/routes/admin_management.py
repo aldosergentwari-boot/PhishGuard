@@ -425,6 +425,19 @@ def management_analytics():
             WHERE LOWER(u.email)<>? AND p.status='successful'""", (owner,)).fetchone()[0]
         monthly = db.execute("""SELECT COALESCE(SUM(p.amount),0) FROM payment_transactions p JOIN users u ON u.id=p.user_id
             WHERE LOWER(u.email)<>? AND p.status='successful' AND p.created_at>=?""", (owner, month_start)).fetchone()[0]
+        # Keep the retained usage ledger compatible with databases created by
+        # earlier releases before the analytics reload reads verdict metadata.
+        db.execute("""CREATE TABLE IF NOT EXISTS scan_usage (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            owner_id TEXT NOT NULL,
+            scanned_at TEXT NOT NULL,
+            history_scan_id INTEGER
+        )""")
+        usage_columns = {row["name"] for row in db.execute("PRAGMA table_info(scan_usage)").fetchall()}
+        if "prediction" not in usage_columns:
+            db.execute("ALTER TABLE scan_usage ADD COLUMN prediction TEXT")
+        if "risk_score" not in usage_columns:
+            db.execute("ALTER TABLE scan_usage ADD COLUMN risk_score REAL")
         # Scan usage is an operational metric; scan_usage stores an identity key, not users.user_id.
         scans = db.execute("SELECT COUNT(*) FROM scan_usage WHERE scanned_at>=?", (month_start,)).fetchone()[0]
         payment_counts = db.execute("""SELECT p.status,COUNT(*) AS n FROM payment_transactions p JOIN users u ON u.id=p.user_id
