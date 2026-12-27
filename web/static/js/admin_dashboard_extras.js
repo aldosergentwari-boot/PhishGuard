@@ -36,7 +36,7 @@ activity();
 charts();
 threatTrend();
 let liveRefreshBusy=false;
-window.setInterval(async()=>{if(document.hidden||liveRefreshBusy)return;liveRefreshBusy=true;try{await Promise.allSettled([activity(),threatTrend()]);if(document.querySelector("#section-overview.active"))document.getElementById("refresh")?.click()}finally{liveRefreshBusy=false}},20000);
+window.setInterval(async()=>{if(document.hidden||liveRefreshBusy)return;liveRefreshBusy=true;try{await Promise.allSettled([activity(),threatTrend()]);if(document.querySelector("#section-overview.active")&&typeof window.loadOverview==="function")await window.loadOverview(true)}finally{liveRefreshBusy=false}},20000);
 /* Add accessible labels before responsive table rows become compact cards. */
 function labelAdminTables(){
  document.querySelectorAll(".table-wrap table").forEach(table=>{
