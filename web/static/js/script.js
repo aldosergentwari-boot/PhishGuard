@@ -395,8 +395,8 @@ function startMonthEndCountdown(elementId) {
         const value = element.querySelector("strong");
         const detail = element.querySelector("small");
         if (value) value.textContent = String(days);
-        if (detail) detail.textContent = days === 1 ? "DAY AFTER TODAY" : "DAYS AFTER TODAY";
-        element.setAttribute("aria-label", days + " full days remain after today in the UTC month");
+        if (detail) detail.textContent = "DAYS REMAINING AFTER TODAY";
+        element.setAttribute("aria-label", days + " days remaining after today in the UTC month");
     };
     update();
     window.setInterval(update, 60000);
