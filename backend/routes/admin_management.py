@@ -457,41 +457,6 @@ def management_analytics():
         }
         for row in scan_rows
     }
-    # Use the combined monthly plan allowance as the chart scale, rather than
-    # normalizing to the busiest day (which made one scan fill the entire chart).
-    with auth_service.connection() as db:
-        capacity_row = db.execute(
-            """SELECT COALESCE(SUM(
-                   COALESCE(o.monthly_limit,
-                       CASE
-                           WHEN s.plan_id='pro' AND s.status='active'
-                                AND (s.current_period_end IS NULL OR s.current_period_end>?) THEN 2000
-                           WHEN s.plan_id='business' AND s.status='active'
-                                AND (s.current_period_end IS NULL OR s.current_period_end>?) THEN 10000
-                           ELSE 50
-                       END
-                   ) + COALESCE(g.bonus_scans, 0)
-               ), 0) AS capacity
-               FROM users u
-               LEFT JOIN subscriptions s
-                   ON s.id=(SELECT MAX(s2.id) FROM subscriptions s2 WHERE s2.user_id=u.id)
-               LEFT JOIN admin_scan_limit_overrides o ON o.user_id=u.id
-               LEFT JOIN (
-                   SELECT user_id, SUM(granted_scans) AS bonus_scans
-                   FROM admin_scan_grants WHERE expires_at>? GROUP BY user_id
-               ) g ON g.user_id=u.id
-               WHERE u.is_active=1 AND LOWER(u.email)<>?""",
-            (now.isoformat(), now.isoformat(), now.isoformat(), _owner_email()),
-        ).fetchone()
-        guest_accounts = db.execute(
-            """SELECT COUNT(DISTINCT owner_id) FROM scan_usage
-               WHERE owner_id NOT LIKE 'account:%' AND scanned_at>=?""",
-            (month_start,),
-        ).fetchone()[0]
-    # Include guest identities as well as registered-account plan allowances.
-    # One aggregate query keeps the 20-second admin refresh inexpensive.
-    scan_capacity_monthly = max(10, int(capacity_row["capacity"] or 0) + int(guest_accounts or 0) * 10)
-
     scan_activity_7d = []
     for offset in range(6, -1, -1):
         day = (now.date() - timedelta(days=offset)).isoformat()
@@ -499,6 +464,7 @@ def management_analytics():
         scan_activity_7d.append({
             "day": day,
             **counts,
+            "total_scans": counts["phishing"] + counts["suspicious"] + counts["legitimate"],
             "threats": counts["phishing"] + counts["suspicious"],
         })
     return jsonify({"success": True, "analytics": {
@@ -506,7 +472,7 @@ def management_analytics():
         "conversion_rate": round((paid / users * 100), 2) if users else 0,
         "lifetime_revenue": round(revenue, 2), "revenue_this_month": round(monthly, 2),
         "scans_this_month": scans, "scan_activity_7d": scan_activity_7d,
-        "scan_capacity_monthly": scan_capacity_monthly, "payment_counts": {r["status"]: r["n"] for r in payment_counts},
+        "payment_counts": {r["status"]: r["n"] for r in payment_counts},
         "currency_note": "Revenue is the sum of recorded transaction amounts; compare currencies separately where multiple currencies are used."
     }})
 
