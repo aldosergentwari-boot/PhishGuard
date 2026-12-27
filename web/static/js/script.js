@@ -1166,7 +1166,15 @@ function showScanResult(record) {
     }
 
     if ($('mlConfidence')) {
-        $('mlConfidence').textContent = `${confidence.toFixed(2)}%`;
+        $('mlConfidence').textContent = confidence === null
+            ? 'N/A'
+            : `${confidence.toFixed(2)}%`;
+    }
+
+    if ($('mlConfidenceNote')) {
+        $('mlConfidenceNote').textContent = confidence === null
+            ? 'Trusted domain verification took precedence over the raw ML signal.'
+            : '';
     }
 
 
