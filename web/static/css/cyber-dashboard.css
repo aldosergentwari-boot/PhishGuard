@@ -53,16 +53,18 @@ tbody tr:hover{background:rgba(73,177,128,.055)!important}
 .cyber-gauge-inner span{font-size:10px;letter-spacing:2px;color:#6b9885}
 .cyber-gauge-caption{display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid rgba(91,207,161,.12);padding-top:13px;color:#80d7ae;font-size:10px;letter-spacing:.8px}
 .cyber-gauge-caption small{color:#668b7c;font-size:9px;text-align:right}
-.cyber-trend-chart{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;align-items:end;min-height:180px;padding:12px 5px 0}
-.cyber-trend-column{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;min-width:0;height:160px}
-.cyber-trend-value{font-size:10px;color:#a1e5c1;font-variant-numeric:tabular-nums}
-.cyber-trend-track{height:112px;width:min(100%,36px);display:flex;align-items:flex-end;background:rgba(104,215,168,.06);border:1px solid rgba(104,215,168,.1);border-radius:5px;overflow:hidden}
-.cyber-trend-track span{display:block;width:100%;min-height:2px;background:linear-gradient(180deg,#76e3b2,#25835f);border-radius:4px 4px 0 0;box-shadow:0 0 12px rgba(83,218,157,.22)}
-.cyber-trend-column small{font-size:9px;color:#719889}
-.cyber-empty{grid-column:1/-1;align-self:center;text-align:center;color:#739488;font-size:11px;padding:28px 8px}
+.cyber-trend-chart{width:100%;min-height:190px;padding:8px 0 0;overflow:hidden}
+.cyber-area-svg{display:block;width:100%;height:auto;min-height:176px;overflow:visible}
+.cyber-area-grid{stroke:rgba(112,157,199,.13);stroke-width:1;stroke-dasharray:3 7}
+.cyber-area-fill{fill:url(#scanAreaFill);stroke:none}
+.cyber-area-line{fill:none;stroke:url(#scanAreaLine);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px rgba(56,174,235,.32))}
+.cyber-area-point{fill:#0d1d30;stroke:#69d7ef;stroke-width:2.5}
+.cyber-area-value{fill:#c2e9ff;font-size:11px;font-weight:700;text-anchor:middle;font-variant-numeric:tabular-nums}
+.cyber-area-day{fill:#819fba;font-size:10px;text-anchor:middle}
+.cyber-empty{grid-column:1/-1;align-self:center;text-align:center;color:#7394aa;font-size:11px;padding:28px 8px}
 .cyber-admin-trend{margin:18px 0 22px;padding:18px;border-radius:14px}
 .cyber-admin-trend .section-head{margin:0 0 8px}
-@media(max-width:760px){.cyber-insights-grid{grid-template-columns:1fr}.cyber-gauge{width:154px;height:154px}.cyber-trend-chart{gap:6px}.cyber-trend-track{width:min(100%,28px)}}
+@media(max-width:760px){.cyber-insights-grid{grid-template-columns:1fr}.cyber-gauge{width:154px;height:154px}.cyber-area-svg{min-height:150px}}
 /* Near-real-time security event feeds and service heartbeat */
 .cyber-events-panel{margin-top:16px;padding:18px;border-radius:14px}
 .cyber-events-panel .panel-heading,.cyber-events-panel .section-head{margin-bottom:8px}
