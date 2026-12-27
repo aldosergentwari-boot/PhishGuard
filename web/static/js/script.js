@@ -482,18 +482,12 @@ function renderOverviewInsights(records) {
         '<text x="'+point.x+'" y="168" class="cyber-wave-day">'+escapeHtml(point.day)+'</text></g>'
     ).join('');
     const clips = points.map(point=>'<rect x="'+(point.x-14)+'" y="60" width="28" height="90" rx="4"/>').join('');
-    // Fine, staggered digital drizzle clipped to the existing wave shape.
-    const drizzle = Array.from({length:126},(_,index)=>{
-        const x=48+((index*47)%605), y=76+((index*29)%72);
-        const length=5+(index%4), slant=(index%3)-1;
-        return '<path d="M '+x+' '+y+' l '+slant+' '+length+'"/>';
-    }).join('');
+
     if (!trend) return;
 
     trend.innerHTML = '<svg class="cyber-wave-svg" viewBox="0 0 700 188" role="img" aria-label="Seven day scan analysis columns with a continuous wave-shaped fill">'+
-        '<defs><linearGradient id="scanWaveFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#24c9f4" stop-opacity=".92"/><stop offset="48%" stop-color="#278fe9" stop-opacity=".72"/><stop offset="100%" stop-color="#514bd8" stop-opacity=".42"/></linearGradient><linearGradient id="scanWaveLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#35d8ed"/><stop offset="55%" stop-color="#259df0"/><stop offset="100%" stop-color="#655cf0"/></linearGradient><clipPath id="scanWaveBars">'+clips+'</clipPath><clipPath id="scanWaveWaterClip"><path d="'+area+'"/></clipPath></defs>'+
+        '<defs><linearGradient id="scanWaveFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#24c9f4" stop-opacity=".92"/><stop offset="48%" stop-color="#278fe9" stop-opacity=".72"/><stop offset="100%" stop-color="#514bd8" stop-opacity=".42"/></linearGradient><linearGradient id="scanWaveLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#35d8ed"/><stop offset="55%" stop-color="#259df0"/><stop offset="100%" stop-color="#655cf0"/></linearGradient><clipPath id="scanWaveBars">'+clips+'</clipPath></defs>'+
         bars+'<path d="'+area+'" class="cyber-wave-fill" clip-path="url(#scanWaveBars)"/>'+
-        '<g class="cyber-digital-drizzle" clip-path="url(#scanWaveWaterClip)">'+drizzle+'</g>'+
         '<path d="'+wave+'" class="cyber-wave-line"/></svg>';
 }
 
