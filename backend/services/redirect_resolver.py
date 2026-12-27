@@ -80,9 +80,12 @@ def _request_head(parsed, port: int, timeout: float):
     path = parsed.path or "/"
     if parsed.query:
         path += "?" + parsed.query
-    host_header = hostname
+    # Use IDNA form on the wire while retaining the Unicode hostname for
+    # certificate verification and user-facing output.
+    wire_hostname = hostname.encode("idna").decode("ascii")
+    host_header = wire_hostname
     if port not in (80, 443):
-        host_header = f"{hostname}:{port}"
+        host_header = f"{wire_hostname}:{port}"
 
     request = (
         f"HEAD {path} HTTP/1.1\r\n"
@@ -95,6 +98,7 @@ def _request_head(parsed, port: int, timeout: float):
     last_error = None
     for address in addresses:
         raw = None
+        connection = None
         try:
             # Connect to the already validated IP, not the hostname. This
             # prevents a second DNS lookup from being redirected internally.
@@ -105,7 +109,7 @@ def _request_head(parsed, port: int, timeout: float):
             if parsed.scheme.lower() == "https":
                 context = ssl.create_default_context()
                 connection = context.wrap_socket(
-                    raw, server_hostname=hostname
+                    raw, server_hostname=wire_hostname
                 )
             connection.settimeout(timeout)
             connection.sendall(request)
@@ -140,7 +144,9 @@ def _request_head(parsed, port: int, timeout: float):
             last_error = exc
         finally:
             try:
-                if raw is not None:
+                if connection is not None:
+                    connection.close()
+                elif raw is not None:
                     raw.close()
             except OSError:
                 pass
@@ -163,6 +169,11 @@ def resolve_redirect(url: str, *, max_hops: int = MAX_REDIRECT_HOPS,
             parsed, port = _validated_url(current)
             status, headers = _request_head(parsed, port, timeout)
             chain.append({"url": current, "status_code": status})
+
+            if status in {405, 501}:
+                raise RedirectResolutionError(
+                    "Destination does not support safe HEAD inspection."
+                )
 
             if status not in REDIRECT_STATUSES:
                 return {
