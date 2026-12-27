@@ -1,12 +1,14 @@
 # AI-Based Phishing URL Detection System
 
-An offline-first phishing URL detection project with a Flask web dashboard, a Tkinter desktop client, a character n-gram + numeric-feature ML model, local blocklist/allowlist checks, optional live threat-intelligence APIs, and SQLite scan history.
+A phishing URL detection project with a Flask web dashboard, a Tkinter desktop client, a character n-gram + numeric-feature ML model, local blocklist/allowlist checks, optional online threat-intelligence inspection, and SQLite scan history.
 
 ## Main features
 
 - URL analysis using a trained character n-gram model combined with numeric URL features.
-- Offline heuristic checks, brand-impersonation checks, and local blocklist/allowlist matching.
-- Optional Google Safe Browsing and URLhaus lookups when API credentials are configured.
+- Local heuristic checks, advanced brand-impersonation checks, and local blocklist/allowlist matching.
+- Safe header-only redirect inspection for supported short links, with public-IP validation on every redirect hop.
+- Optional RDAP domain-age, DNS, and HTTPS certificate inspection.
+- Google Safe Browsing, URLhaus, and OpenPhish integrations only when the required commercial authorization and credentials/feed configuration are present.
 - Web dashboard with overview, URL scanner, scan history, filtering, pagination, and CSV export.
 - Desktop scanner built with Python Tkinter, with persistent device-local scan history that works offline.
 - SQLite history storage.
@@ -28,12 +30,14 @@ The previous Random Forest model is retained as a comparison artifact, but it is
 
 ## Optional live threat intelligence
 
-The scanner works without API keys. To add live lookups, copy `.env.example` to `.env` and set one or both keys:
+The scanner combines local ML and URL rules with optional online metadata and reputation checks. Built-in online checks can inspect RDAP registration age, DNS answers, HTTPS certificate validity, and supported short-link redirect chains. Redirect inspection sends header-only requests, does not download page content, and blocks private, loopback, link-local, and metadata IP destinations.
 
-- `GOOGLE_SAFE_BROWSING_API_KEY` — Google Safe Browsing Lookup API.
-- `URLHAUS_AUTH_KEY` — URLhaus community API Auth-Key.
+Third-party community feeds have commercial-use restrictions. PhishGuard does not enable them by default:
+- Google Safe Browsing API is non-commercial by default. Commercial deployments should use Google Web Risk or obtain an applicable separate agreement.
+- OpenPhish Community Feed is disabled by default. Configure a licensed feed URL and explicit authorization only after receiving the required written permission or subscription.
+- URLhaus Community API is disabled by default for commercial deployments unless the operator confirms the applicable fair-use terms or has an enhanced commercial subscription.
 
-A positive match from either provider marks the URL as phishing. A no-match response does **not** override an ML or local-rule warning. If the APIs are not configured or cannot be reached, the app falls back to the local model and rules. Online checks are cached in memory for 15 minutes. The dashboard starts in Offline mode; online lookups run only after the user explicitly switches to Online mode. **Privacy note:** Google Safe Browsing and URLhaus receive the full submitted URL only when their API keys are configured and Online mode is enabled. In Online mode, the app can also download the OpenPhish feed and send only the registered domain name to RDAP for its age check. Offline mode performs none of these network lookups.
+To enable an authorized provider, copy `.env.example` to `.env`, set the provider key/feed URL, and set its matching authorization flag to `true`. Keep all keys private. A provider match can strengthen a phishing result; a no-match or unavailable provider does not prove that a URL is safe. Online reputation checks send the submitted URL to providers whose authorization and credentials are enabled. RDAP sends only the registered domain name; DNS and TLS inspection request hostname metadata and certificate details.
 
 ## Requirements
 
@@ -87,7 +91,7 @@ Create a Render **Web Service** connected to the GitHub repository and use:
 - Liveness check path: `/api/health`
 - Readiness check path: `/api/ready` (checks that the ML model and primary database are available)
 
-Add `GOOGLE_SAFE_BROWSING_API_KEY` and/or `URLHAUS_AUTH_KEY` under Render Environment Variables if you want online reputation checks. Keep the values private; never commit `.env` or paste API keys into source files.
+Configure authorized intelligence providers through Render Environment Variables. Do not enable Google Safe Browsing, URLhaus, or OpenPhish for commercial traffic until the required terms, written permission, or commercial subscription have been confirmed. Keep all keys private; never commit `.env` or paste API keys into source files.
 
 **Storage note:** the default SQLite database is stored inside the project directory. On hosts with an ephemeral filesystem, history and account records can be reset when the service is redeployed or restarted. For Render, attach a persistent disk (for example mounted at `/var/data`) and set `PHISHGUARD_DATABASE_PATH=/var/data/phishguard.db` in the service environment. The application uses this same database path for accounts, subscriptions, payment records, and scan history. Back up the persistent disk regularly; a persistent disk is not itself a backup.
 
@@ -101,7 +105,7 @@ Open a second terminal in the project root:
 python desktop/main.py
 ```
 
-The desktop client uses the same local model and local intelligence services. It does not require the Flask server to be running. Desktop scan history is stored locally under the current Windows user profile (or the platform's application-data directory) and remains available after restarting the app. This local desktop history is separate from a signed-in web account's cloud history; cross-device account sync is a later desktop integration step.
+The desktop client uses the same model and local intelligence services. It does not require the Flask server to be running. Desktop scan history is stored locally under the current Windows user profile (or the platform's application-data directory) and remains available after restarting the app. This local desktop history is separate from a signed-in web account's cloud history; cross-device account sync is a later desktop integration step.
 
 ## Run tests
 
