@@ -41,11 +41,6 @@ from backend.services.domain_intelligence import inspect_domain
 load_dotenv(BASE_DIR / ".env")
 
 
-DEFAULT_OPENPHISH_FEED_URL = (
-    "https://raw.githubusercontent.com/openphish/public_feed/"
-    "refs/heads/main/feed.txt"
-)
-
 _extractor = tldextract.TLDExtract(suffix_list_urls=())  # offline suffix list
 
 
