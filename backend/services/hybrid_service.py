@@ -139,7 +139,10 @@ class HybridDetectionService:
             and not _on_shared_platform(local_result["domain"])
         )
 
-        if allowlist_match and not (blocklist_match or external_match):
+        trusted_domain_override = allowlist_match and not (blocklist_match or external_match)
+        ml_confidence_applicable = not trusted_domain_override
+
+        if trusted_domain_override:
             ml_is_phishing = False
             rule_is_phishing = False
             brand_match = False
@@ -310,11 +313,12 @@ class HybridDetectionService:
             "final_prediction": final_prediction,
             "final_risk_score": round(min(final_risk_score, 100), 2),
             "ml_result": ml_result,
+            "ml_confidence_applicable": ml_confidence_applicable,
             "local_intelligence": local_result,
             "threat_intelligence": threat_result,
             "decision_sources": decision_sources,
             "indicators": (
-                list(ml_result.get("indicators", []))
+                (list(ml_result.get("indicators", [])) if ml_confidence_applicable else [])
                 + [
                     item.get("name", str(item))
                     for item in local_result.get("indicators", [])
