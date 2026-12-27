@@ -1,4 +1,5 @@
 import re
+import unicodedata
 
 from backend.config import BASE_DIR
 from ml.features.extract_features import (
@@ -74,6 +75,50 @@ BRAND_ACTION_WORDS = (
     "suspended", "unlock", "billing", "payment", "webscr",
     "refund", "reward", "winner", "promo", "claim", "prize", "giveaway", "help",
 )
+
+
+
+_CONFUSABLES = str.maketrans({
+    "0": "o", "1": "l", "3": "e", "5": "s",
+    "а": "a", "е": "e", "о": "o", "р": "p", "с": "c",
+    "х": "x", "і": "i", "ј": "j", "у": "y",
+})
+_CREDENTIAL_PATH_WORDS = (
+    "login", "log-in", "signin", "sign-in", "verify", "verification",
+    "account", "password", "reset", "authenticate", "auth", "webmail",
+    "wallet", "billing", "payment", "secure", "session", "recover",
+)
+_SENSITIVE_QUERY_KEYS = {
+    "redirect", "redirect_uri", "return", "returnurl", "next", "continue",
+    "url", "target", "dest", "destination", "callback", "to",
+}
+
+
+def _domain_skeleton(value):
+    value = unicodedata.normalize("NFKC", str(value or "")).casefold()
+    return value.translate(_CONFUSABLES)
+
+
+def _edit_distance_at_most_one(first, second):
+    if first == second:
+        return True
+    if abs(len(first) - len(second)) > 1:
+        return False
+    if len(first) > len(second):
+        first, second = second, first
+    i = j = differences = 0
+    while i < len(first) and j < len(second):
+        if first[i] == second[j]:
+            i += 1
+            j += 1
+            continue
+        differences += 1
+        if differences > 1:
+            return False
+        if len(first) == len(second):
+            i += 1
+        j += 1
+    return True
 
 
 INTELLIGENCE_DIR = (
@@ -208,20 +253,28 @@ class LocalIntelligenceService:
 
             exact_brand_subdomain = brand in subdomain_labels
             action_in_url = any(word in url_lower for word in BRAND_ACTION_WORDS)
+            registered_label = registered.split(".", 1)[0]
+            skeleton_label = _domain_skeleton(registered_label)
+            skeleton_brand = _domain_skeleton(brand)
+            lookalike_brand = (
+                len(brand) >= 5
+                and skeleton_label != skeleton_brand
+                and _edit_distance_at_most_one(skeleton_label, skeleton_brand)
+            )
 
-            # Exact brand subdomain on an unrelated base domain is flagged
-            # without requiring an action keyword. Brand-like text elsewhere
-            # still requires account/security language to reduce false positives.
-            if exact_brand_subdomain or (brand_in_host and action_in_url):
+            if exact_brand_subdomain or lookalike_brand or (brand_in_host and action_in_url):
+                reason = (
+                    "Brand name used as a subdomain on an unrelated domain."
+                    if exact_brand_subdomain else
+                    "Domain closely imitates a known brand name."
+                    if lookalike_brand else
+                    "Brand name combined with account/security language on an unrelated domain."
+                )
                 return {
                     "brand": brand,
                     "domain": registered,
                     "official_url": BRAND_OFFICIAL_URLS.get(brand),
-                    "reason": (
-                        "Brand name used as a subdomain on an unrelated domain."
-                        if exact_brand_subdomain
-                        else "Brand name combined with account/security language on an unrelated domain."
-                    ),
+                    "reason": reason,
                 }
         return None
 
@@ -258,8 +311,10 @@ class LocalIntelligenceService:
                 "weight": 100
             })
 
-        # Allowlisted domains skip heuristic rules
-        elif not is_allowlisted:
+        # Evaluate URL-level evidence even for allowlisted domains. The hybrid
+        # decision applies the trusted-domain exception only when no strong
+        # local or external threat evidence exists.
+        else:
 
             if features["has_ip"]:
 
@@ -325,6 +380,44 @@ class LocalIntelligenceService:
                         f"{suspicious_count} suspicious keyword(s) detected."
                     ),
                     "weight": weight
+                })
+
+            parsed = parse_url(url)
+            path_lower = (parsed.path or "").casefold()
+            query_lower = (parsed.query or "").casefold()
+            credential_terms = sorted({
+                word for word in _CREDENTIAL_PATH_WORDS
+                if word in path_lower.split("/")
+            })
+            if credential_terms:
+                weight = min(20, len(credential_terms) * 7)
+                score += weight
+                indicators.append({
+                    "name": "Credential-related path",
+                    "description": "The URL path contains sign-in, account, or credential-related terms.",
+                    "weight": weight,
+                })
+
+            query_keys = {
+                part.split("=", 1)[0].strip().casefold()
+                for part in (parsed.query or "").split("&") if part
+            }
+            if query_keys & _SENSITIVE_QUERY_KEYS and any(
+                token in query_lower for token in ("http%3a", "https%3a", "://", "%2f%2f")
+            ):
+                score += 15
+                indicators.append({
+                    "name": "Encoded redirect parameter",
+                    "description": "A query parameter appears to carry an encoded external redirect destination.",
+                    "weight": 15,
+                })
+
+            if any(ord(char) > 127 for char in hostname):
+                score += 15
+                indicators.append({
+                    "name": "Unicode domain characters",
+                    "description": "The domain contains non-ASCII characters that may be used to imitate another domain.",
+                    "weight": 15,
                 })
 
             if features["num_subdomains"] >= 3:
