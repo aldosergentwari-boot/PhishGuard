@@ -276,3 +276,30 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 }
 #adminThreatTrend .cyber-trend-value,
 #overviewThreatTrend .cyber-trend-value{color:#a8dcff;font-weight:700}
+
+/* Compact metrics beneath the seven-day Scan Analysis wave. */
+#overviewThreatTrend .cyber-scan-summary{
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;
+    margin:12px 2px 2px;
+}
+#overviewThreatTrend .cyber-scan-metric{
+    min-width:0;padding:11px 12px;border:1px solid rgba(91,163,218,.16);
+    border-radius:10px;background:linear-gradient(145deg,rgba(21,48,77,.48),rgba(12,27,49,.62));
+    display:flex;flex-direction:column;gap:5px;
+}
+#overviewThreatTrend .cyber-scan-metric span{
+    color:#91abc8;font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;
+}
+#overviewThreatTrend .cyber-scan-metric strong{
+    color:#e3f5ff;font-size:19px;line-height:1.2;font-weight:750;
+    overflow-wrap:anywhere;font-variant-numeric:tabular-nums;
+}
+#overviewThreatTrend .cyber-scan-metric small{color:#7893b2;font-size:10px}
+#overviewThreatTrend .cyber-scan-metric .cyber-trend-up{color:#f0b66b}
+#overviewThreatTrend .cyber-scan-metric .cyber-trend-down{color:#5ed9b0}
+#overviewThreatTrend .cyber-scan-metric .cyber-trend-stable{color:#8dc9f5}
+@media(max-width:560px){
+    #overviewThreatTrend .cyber-scan-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    #overviewThreatTrend .cyber-scan-metric{padding:10px}
+    #overviewThreatTrend .cyber-scan-metric strong{font-size:17px}
+}
