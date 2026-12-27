@@ -147,6 +147,18 @@ class HybridDetectionService:
 
         ml_is_phishing = ml_result["prediction"] == "PHISHING"
 
+        domain_intelligence = next(
+            (
+                provider for provider in threat_result.get("providers", [])
+                if provider.get("provider") == "DNS and TLS inspection"
+            ),
+            None,
+        )
+        dns_unavailable = bool(
+            domain_intelligence
+            and domain_intelligence.get("dns_status") == "unavailable"
+        )
+
         rule_is_phishing = (
             local_result["rule_risk_score"] >= RULE_THRESHOLD
             or local_result.get("brand_impersonation_match", False)
@@ -214,6 +226,16 @@ class HybridDetectionService:
             or local_result["rule_risk_score"] >= RULE_THRESHOLD
         )
 
+        # DNS failure is not proof of phishing, but it cannot validate a URL.
+        # If meaningful ML risk is also present, require manual verification.
+        dns_unavailable_review = (
+            dns_unavailable
+            and not trusted_domain_override
+            and not strong_evidence
+            and not ml_is_phishing
+            and ml_result["risk_score"] >= 15
+        )
+
         # A shortener hides its destination and a private IP is not an
         # internet website. With only the ML score as proof, the honest
         # answer is SUSPICIOUS, not a confirmed PHISHING.
@@ -255,6 +277,7 @@ class HybridDetectionService:
             or rule_is_phishing
             or brand_match
             or new_domain
+            or dns_unavailable_review
             or final_risk_score >= SUSPICIOUS_RISK_MIN
         ):
             final_prediction = "SUSPICIOUS"
@@ -289,6 +312,11 @@ class HybridDetectionService:
         if new_domain:
             decision_sources.append(
                 "Domain age check (newly registered domain)"
+            )
+
+        if dns_unavailable:
+            decision_sources.append(
+                "DNS lookup unavailable; domain ownership and destination could not be verified"
             )
 
         if redirect_result and redirect_result.get("status") == "resolved":
@@ -340,10 +368,17 @@ class HybridDetectionService:
                 "or enter sensitive information."
             )
         elif final_prediction == "SUSPICIOUS":
-            message = (
-                "This URL has suspicious indicators. Verify the website "
-                "carefully before proceeding."
-            )
+            if dns_unavailable_review:
+                message = (
+                    "The domain could not be verified through DNS and the URL "
+                    "has additional risk signals. Treat it as suspicious until "
+                    "you verify it through an official source."
+                )
+            else:
+                message = (
+                    "This URL has suspicious indicators. Verify the website "
+                    "carefully before proceeding."
+                )
         else:
             message = (
                 "No threat was found by the enabled checks. "
