@@ -141,9 +141,16 @@
     try{await api("/api/admin/management/inbox/delete-all",{method:"POST"});await adminInbox();alert("All admin notifications deleted.");}
     catch(e){alert(e.message);}
   });
-  $("monetizationRefresh")?.addEventListener("click", () => show("monetization"));
+  async function runManagementRefresh(button, task) {
+    if (!button || button.dataset.refreshing === "true") return;
+    button.dataset.refreshing = "true"; button.disabled = true; button.setAttribute("aria-busy", "true");
+    try { await task(); }
+    catch (error) { alert(error.message || "Refresh failed. Please try again."); }
+    finally { button.disabled = false; button.removeAttribute("aria-busy"); button.dataset.refreshing = "false"; }
+  }
+$("monetizationRefresh")?.addEventListener("click", event => runManagementRefresh(event.currentTarget, () => show("monetization")));
   document.addEventListener("click", async e => {
-    const t=e.target;
+    const t=e.target.closest("button, a") || e.target;
     if(t.matches(".nav[data-section]")) show(t.dataset.section);
     try {
       if(t.dataset.viewScans){
