@@ -253,14 +253,19 @@ class LocalIntelligenceService:
             exact_brand_subdomain = brand in subdomain_labels
             action_in_url = any(word in url_lower for word in BRAND_ACTION_WORDS)
             registered_label = registered.split(".", 1)[0]
-            skeleton_label = _domain_skeleton(registered_label)
             skeleton_brand = _domain_skeleton(brand)
+            candidate_labels = [registered_label, *subdomain_labels]
             lookalike_brand = (
                 len(brand) >= 5
-                and registered_label != brand
-                and (
-                    skeleton_label == skeleton_brand
-                    or _edit_distance_at_most_one(skeleton_label, skeleton_brand)
+                and any(
+                    label != brand
+                    and (
+                        _domain_skeleton(label) == skeleton_brand
+                        or _edit_distance_at_most_one(
+                            _domain_skeleton(label), skeleton_brand
+                        )
+                    )
+                    for label in candidate_labels
                 )
             )
 
