@@ -451,20 +451,32 @@ def management_analytics():
     }
     # Use the combined monthly plan allowance as the chart scale, rather than
     # normalizing to the busiest day (which made one scan fill the entire chart).
-    from backend.services.plan_service import get_account_plan, get_usage
     with auth_service.connection() as db:
-        account_rows = db.execute(
-            "SELECT id FROM users WHERE is_active=1 AND LOWER(email)<>?",
-            (_owner_email(),),
-        ).fetchall()
-    scan_capacity_monthly = 0
-    for account in account_rows:
-        account_id = int(account["id"])
-        account_plan = get_account_plan(account_id)
-        account_usage = get_usage(f"account:{account_id}", account_plan["plan_id"])
-        scan_capacity_monthly += max(0, int(account_usage.get("scans_limit") or 0))
-    # Preserve a small guest baseline when there are no active registered accounts.
-    scan_capacity_monthly = max(10, scan_capacity_monthly)
+        capacity_row = db.execute(
+            """SELECT COALESCE(SUM(
+                   COALESCE(o.monthly_limit,
+                       CASE
+                           WHEN s.plan_id='pro' AND s.status='active'
+                                AND (s.current_period_end IS NULL OR s.current_period_end>?) THEN 2000
+                           WHEN s.plan_id='business' AND s.status='active'
+                                AND (s.current_period_end IS NULL OR s.current_period_end>?) THEN 10000
+                           ELSE 50
+                       END
+                   ) + COALESCE(g.bonus_scans, 0)
+               ), 0) AS capacity
+               FROM users u
+               LEFT JOIN subscriptions s
+                   ON s.id=(SELECT MAX(s2.id) FROM subscriptions s2 WHERE s2.user_id=u.id)
+               LEFT JOIN admin_scan_limit_overrides o ON o.user_id=u.id
+               LEFT JOIN (
+                   SELECT user_id, SUM(granted_scans) AS bonus_scans
+                   FROM admin_scan_grants WHERE expires_at>? GROUP BY user_id
+               ) g ON g.user_id=u.id
+               WHERE u.is_active=1 AND LOWER(u.email)<>?""",
+            (now.isoformat(), now.isoformat(), now.isoformat(), _owner_email()),
+        ).fetchone()
+    # One aggregate query keeps the 20-second admin refresh inexpensive.
+    scan_capacity_monthly = max(10, int(capacity_row["capacity"] or 0))
 
     scan_activity_7d = []
     for offset in range(6, -1, -1):
