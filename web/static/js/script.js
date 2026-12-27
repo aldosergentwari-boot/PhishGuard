@@ -458,9 +458,11 @@ function renderOverviewInsights(records) {
             return date && !Number.isNaN(date.getTime()) && date.toDateString() === key;
         }).length;
     });
-    const maxCount = Math.max(1, ...counts);
+    // Scale each day against the signed-in user's actual monthly plan allowance.
+    // A single scan must never make the busiest day look like a full-capacity bar.
+    const planAllowance = Math.max(1, Number(state.scanLimit) || 10);
     trend.innerHTML = days.map((day, index) => {
-        const height = counts[index] > 0 ? Math.max(3, counts[index] / maxCount * 100) : 0;
+        const height = Math.min(100, (counts[index] / planAllowance) * 100);
         return '<div class="cyber-trend-column" title="' + counts[index] + ' threat(s) detected">' +
             '<div class="cyber-trend-value">' + counts[index] + '</div>' +
             '<div class="cyber-trend-track"><span style="height:' + height + '%"></span></div>' +
