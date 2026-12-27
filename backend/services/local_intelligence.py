@@ -227,7 +227,9 @@ class LocalIntelligenceService:
         if not hostname:
             return None
         registered = cls._registrable_domain(hostname)
-        host_compact = hostname.replace("-", "").replace("_", "")
+        # Match complete hostname labels rather than arbitrary substrings.
+        # This avoids treating legitimate domains such as googleusercontent.com
+        # as brand impersonation merely because they contain "google".
         host_tokens = set(re.split(r"[-_.]", hostname))
         url_lower = url.lower()
 
@@ -246,10 +248,7 @@ class LocalIntelligenceService:
                 continue
 
             # Short names (att, rra, mtn) must be a WHOLE word.
-            if len(brand) <= 4:
-                brand_in_host = brand in host_tokens
-            else:
-                brand_in_host = brand in host_compact
+            brand_in_host = brand in host_tokens
 
             exact_brand_subdomain = brand in subdomain_labels
             action_in_url = any(word in url_lower for word in BRAND_ACTION_WORDS)
