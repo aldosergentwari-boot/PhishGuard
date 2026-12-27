@@ -91,17 +91,49 @@ class HistoryService:
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     owner_id TEXT NOT NULL,
                     scanned_at TEXT NOT NULL,
-                    history_scan_id INTEGER UNIQUE
+                    history_scan_id INTEGER UNIQUE,
+                    prediction TEXT,
+                    risk_score REAL
                 )
             """)
+
+            usage_columns = {
+                row["name"]
+                for row in connection.execute(
+                    "PRAGMA table_info(scan_usage)"
+                ).fetchall()
+            }
+            if "prediction" not in usage_columns:
+                connection.execute("ALTER TABLE scan_usage ADD COLUMN prediction TEXT")
+            if "risk_score" not in usage_columns:
+                connection.execute("ALTER TABLE scan_usage ADD COLUMN risk_score REAL")
+
             connection.execute("""
                 CREATE INDEX IF NOT EXISTS idx_scan_usage_owner_time
                 ON scan_usage(owner_id, scanned_at)
             """)
             connection.execute("""
-                INSERT OR IGNORE INTO scan_usage(owner_id, scanned_at, history_scan_id)
-                SELECT owner_id, scanned_at, id FROM scan_history
+                INSERT OR IGNORE INTO scan_usage(
+                    owner_id, scanned_at, history_scan_id, prediction, risk_score
+                )
+                SELECT owner_id, scanned_at, id, prediction, risk_score
+                FROM scan_history
                 WHERE owner_id IS NOT NULL
+            """)
+            # Backfill analytics for usage rows created by earlier versions.
+            connection.execute("""
+                UPDATE scan_usage
+                SET
+                    prediction = (
+                        SELECT prediction FROM scan_history
+                        WHERE scan_history.id = scan_usage.history_scan_id
+                    ),
+                    risk_score = (
+                        SELECT risk_score FROM scan_history
+                        WHERE scan_history.id = scan_usage.history_scan_id
+                    )
+                WHERE history_scan_id IS NOT NULL
+                  AND (prediction IS NULL OR risk_score IS NULL)
             """)
 
     def save_scan(self, result, owner_id):
@@ -151,9 +183,17 @@ class HistoryService:
 
             scan_id = cursor.lastrowid
             connection.execute("""
-                INSERT INTO scan_usage(owner_id, scanned_at, history_scan_id)
-                VALUES (?, ?, ?)
-            """, (owner_id, scanned_at, scan_id))
+                INSERT INTO scan_usage(
+                    owner_id, scanned_at, history_scan_id, prediction, risk_score
+                )
+                VALUES (?, ?, ?, ?, ?)
+            """, (
+                owner_id,
+                scanned_at,
+                scan_id,
+                result.get("final_prediction"),
+                result.get("final_risk_score", 0),
+            ))
             return scan_id
 
     @staticmethod
@@ -317,6 +357,26 @@ class HistoryService:
                 return None
 
             return self.serialize_scan(row)
+
+    def get_scan_analysis(self, owner_id, days=7):
+        """Return analytics events retained independently of visible history."""
+        if not owner_id:
+            raise ValueError("A valid analytics owner is required.")
+
+        days = max(1, min(int(days), 90))
+        cutoff = (datetime.now(timezone.utc) - __import__(
+            "datetime"
+        ).timedelta(days=days)).isoformat()
+
+        with self.get_connection() as connection:
+            rows = connection.execute("""
+                SELECT scanned_at, prediction, risk_score
+                FROM scan_usage
+                WHERE owner_id = ? AND scanned_at >= ?
+                ORDER BY scanned_at DESC
+            """, (owner_id, cutoff)).fetchall()
+
+        return [dict(row) for row in rows]
 
     def delete_scan(self, scan_id, owner_id):
         with self.get_connection() as connection:
