@@ -558,4 +558,5 @@ def test_admin_threat_chart_uses_scan_verdicts_not_quota_usage(monkeypatch, tmp_
     assert today["phishing"] == 1
     assert today["suspicious"] == 1
     assert today["legitimate"] == 1
+    assert today["total_scans"] == 3
     assert today["threats"] == 2
