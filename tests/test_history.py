@@ -54,6 +54,7 @@ def test_save_scan(history_service, sample_result):
     assert scan["url"] == sample_result["url"]
     assert scan["prediction"] == "LEGITIMATE"
     assert scan["risk_score"] == 12.5
+    assert scan["ml_confidence_applicable"] is True
 
 
 def test_save_scan_requires_owner(history_service, sample_result):
@@ -148,3 +149,16 @@ def test_history_filters(history_service, sample_result, filter_name, expected):
     )
 
     assert result["total"] == expected
+
+
+def test_trusted_domain_scan_does_not_store_overridden_ml_confidence(history_service, sample_result):
+    result = sample_result.copy()
+    result["ml_confidence_applicable"] = False
+    result["ml_result"] = {"confidence": 50.03, "indicators": ["Suspicious URL character patterns detected by the ML model"]}
+
+    scan_id = history_service.save_scan(result, OWNER)
+    scan = history_service.get_scan(scan_id, OWNER)
+
+    assert scan["ml_confidence_applicable"] is False
+    assert scan["confidence"] is None
+    assert scan["indicators"]["machine_learning"] == []
