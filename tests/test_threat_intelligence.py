@@ -15,6 +15,9 @@ class FakeResponse:
 def test_threat_intelligence_falls_back_cleanly_when_no_keys(monkeypatch):
     monkeypatch.delenv("GOOGLE_SAFE_BROWSING_API_KEY", raising=False)
     monkeypatch.delenv("URLHAUS_AUTH_KEY", raising=False)
+    monkeypatch.delenv("GOOGLE_SAFE_BROWSING_COMMERCIAL_AUTHORIZED", raising=False)
+    monkeypatch.delenv("URLHAUS_COMMERCIAL_AUTHORIZED", raising=False)
+    monkeypatch.delenv("OPENPHISH_COMMERCIAL_AUTHORIZED", raising=False)
     service = ThreatIntelligenceService()
 
     result = service.analyze("https://example.com")
@@ -28,6 +31,7 @@ def test_threat_intelligence_falls_back_cleanly_when_no_keys(monkeypatch):
 def test_urlhaus_positive_match_is_reported(monkeypatch):
     monkeypatch.delenv("GOOGLE_SAFE_BROWSING_API_KEY", raising=False)
     monkeypatch.setenv("URLHAUS_AUTH_KEY", "test-key")
+    monkeypatch.setenv("URLHAUS_COMMERCIAL_AUTHORIZED", "true")
 
     def fake_post(*args, **kwargs):
         assert kwargs["headers"]["Auth-Key"] == "test-key"
@@ -46,6 +50,7 @@ def test_urlhaus_positive_match_is_reported(monkeypatch):
 
 def test_google_safe_browsing_positive_match_is_reported(monkeypatch):
     monkeypatch.setenv("GOOGLE_SAFE_BROWSING_API_KEY", "test-key")
+    monkeypatch.setenv("GOOGLE_SAFE_BROWSING_COMMERCIAL_AUTHORIZED", "true")
     monkeypatch.delenv("URLHAUS_AUTH_KEY", raising=False)
 
     def fake_post(*args, **kwargs):
