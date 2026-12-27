@@ -528,7 +528,7 @@ def test_invalid_customer_session_does_not_clear_owner_session(monkeypatch, tmp_
 
 def test_admin_threat_chart_survives_user_history_deletion(monkeypatch, tmp_path):
     import backend.database.history_service as history_module
-    import backend.services.auth_service as auth_module
+    import backend.database.auth_service as auth_module
 
     _, client, _, _ = owner_client(monkeypatch, tmp_path)
     monkeypatch.setattr(history_module, "DATABASE_DIR", auth_module.DATABASE_DIR)
