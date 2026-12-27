@@ -459,10 +459,10 @@ function renderOverviewInsights(records) {
             return date && !Number.isNaN(date.getTime()) && date.toDateString() === key;
         }).length;
     });
-    // Scale each day relative to the busiest day in this seven-day window.
-    const busiestDay = Math.max(0, ...counts);
+    // Keep the User Dashboard scaled to the signed-in user's monthly plan allowance.
+    const planAllowance = Math.max(1, Number(state.scanLimit) || 10);
     trend.innerHTML = days.map((day, index) => {
-        const height = busiestDay ? (counts[index] / busiestDay) * 100 : 0;
+        const height = Math.min(100, (counts[index] / planAllowance) * 100);
         return '<div class="cyber-trend-column" title="' + counts[index] + ' scan(s) · all verdicts">' +
             '<div class="cyber-trend-value">' + counts[index] + '</div>' +
             '<div class="cyber-trend-track"><span style="height:' + height + '%"></span></div>' +
