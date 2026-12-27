@@ -186,7 +186,22 @@ function setMobileMenu(open){adminSidebar.classList.toggle("menu-open",open);mob
 mobileMenuToggle.addEventListener("click",()=>setMobileMenu(!adminSidebar.classList.contains("menu-open")));
 document.addEventListener("keydown",e=>{if(e.key==="Escape")setMobileMenu(false);});
 document.querySelectorAll(".nav").forEach(b=>b.addEventListener("click",()=>{show(b.dataset.section);if(window.matchMedia("(max-width: 760px)").matches)setMobileMenu(false);}));
-$("ownerProfileButton").addEventListener("click",()=>show("profile"));document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.go)));$("refresh").addEventListener("click",()=>loadOverview().catch(e=>alert(e.message)));$("reloadUsers").addEventListener("click",()=>loadUsers().catch(e=>alert(e.message)));$("reloadPayments").addEventListener("click",()=>loadPayments().catch(e=>alert(e.message)));
+$("ownerProfileButton").addEventListener("click",()=>show("profile"));document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.go)));async function runCoreAdminReload(button, task) {
+  if (!button || button.dataset.refreshing === "true") return;
+  button.dataset.refreshing = "true";
+  button.disabled = true;
+  button.setAttribute("aria-busy", "true");
+  try { await task(); }
+  catch (error) { alert(error.message || "Reload failed. Please try again."); }
+  finally {
+    button.disabled = false;
+    button.removeAttribute("aria-busy");
+    button.dataset.refreshing = "false";
+  }
+}
+$("refresh").addEventListener("click",event=>runCoreAdminReload(event.currentTarget,loadOverview));
+$("reloadUsers").addEventListener("click",event=>runCoreAdminReload(event.currentTarget,loadUsers));
+$("reloadPayments").addEventListener("click",event=>runCoreAdminReload(event.currentTarget,loadPayments));
 $("logout").addEventListener("click",async()=>{try{await api("/api/admin/logout",{method:"POST"});}finally{location.assign("/admin/login");}});
 (async()=>{try{await csrf();await Promise.allSettled([loadOverview(),loadUsers(),loadPayments(),loadAdminProfile()]);}catch(e){if(!e.message.includes("Owner session expired"))$("recentUsers").innerHTML='<tr><td colspan="4" class="empty">'+safe(e.message)+'</td></tr>';}})();
 </script>
