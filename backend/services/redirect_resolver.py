@@ -24,7 +24,10 @@ class RedirectResolutionError(Exception):
 
 
 def _validated_url(value: str):
-    parsed = urlparse(str(value or "").strip())
+    raw_value = str(value or "").strip()
+    if any(ord(char) < 32 for char in raw_value):
+        raise RedirectResolutionError("URL contains control characters.")
+    parsed = urlparse(raw_value)
     if parsed.scheme.lower() not in {"http", "https"}:
         raise RedirectResolutionError("Only HTTP and HTTPS URLs are supported.")
     if not parsed.hostname or parsed.username or parsed.password:
@@ -76,14 +79,18 @@ def _resolve_public_ips(hostname: str, port: int):
 
 def _request_head(parsed, port: int, timeout: float):
     hostname = parsed.hostname
-    addresses = _resolve_public_ips(hostname, port)
+    wire_hostname = hostname.encode("idna").decode("ascii")
+    addresses = _resolve_public_ips(wire_hostname, port)
     path = parsed.path or "/"
     if parsed.query:
         path += "?" + parsed.query
     # Use IDNA form on the wire while retaining the Unicode hostname for
     # certificate verification and user-facing output.
-    wire_hostname = hostname.encode("idna").decode("ascii")
-    host_header = wire_hostname
+    try:
+        ip_address = ipaddress.ip_address(wire_hostname)
+    except ValueError:
+        ip_address = None
+    host_header = f"[{wire_hostname}]" if ip_address and ip_address.version == 6 else wire_hostname
     if port not in (80, 443):
         host_header = f"{wire_hostname}:{port}"
 
