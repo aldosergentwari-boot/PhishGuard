@@ -39,6 +39,7 @@ class HistoryService:
                     prediction TEXT NOT NULL,
                     risk_score REAL NOT NULL,
                     confidence REAL,
+                    ml_confidence_applicable INTEGER NOT NULL DEFAULT 1,
                     detection_mode TEXT,
                     decision_sources TEXT,
                     indicators TEXT,
@@ -58,6 +59,12 @@ class HistoryService:
                 connection.execute("""
                     ALTER TABLE scan_history
                     ADD COLUMN owner_id TEXT
+                """)
+
+            if "ml_confidence_applicable" not in columns:
+                connection.execute("""
+                    ALTER TABLE scan_history
+                    ADD COLUMN ml_confidence_applicable INTEGER NOT NULL DEFAULT 1
                 """)
 
             connection.execute("""
@@ -104,8 +111,9 @@ class HistoryService:
         ml_result = result.get("ml_result", {})
         local_result = result.get("local_intelligence", {})
 
+        confidence_applicable = bool(result.get("ml_confidence_applicable", True))
         indicators = {
-            "machine_learning": ml_result.get("indicators", []),
+            "machine_learning": ml_result.get("indicators", []) if confidence_applicable else [],
             "local_rules": local_result.get("indicators", [])
         }
 
@@ -120,19 +128,21 @@ class HistoryService:
                     prediction,
                     risk_score,
                     confidence,
+                    ml_confidence_applicable,
                     detection_mode,
                     decision_sources,
                     indicators,
                     scanned_at
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
                 owner_id,
                 result.get("url"),
                 local_result.get("domain"),
                 result.get("final_prediction"),
                 result.get("final_risk_score", 0),
-                ml_result.get("confidence"),
+                ml_result.get("confidence") if confidence_applicable else None,
+                int(confidence_applicable),
                 result.get("detection_mode") or "ONLINE",
                 json.dumps(result.get("decision_sources", [])),
                 json.dumps(indicators),
@@ -156,6 +166,9 @@ class HistoryService:
 
         scan["indicators"] = json.loads(
             scan.get("indicators") or "{}"
+        )
+        scan["ml_confidence_applicable"] = bool(
+            scan.get("ml_confidence_applicable", 1)
         )
 
         return scan
