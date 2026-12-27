@@ -92,6 +92,22 @@ def test_delete_scan(history_service, sample_result):
 
     assert history_service.delete_scan(scan_id, OWNER) is True
     assert history_service.get_scan(scan_id, OWNER) is None
+    analysis = history_service.get_scan_analysis(OWNER)
+    assert len(analysis) == 1
+    assert analysis[0]["prediction"] == "LEGITIMATE"
+    assert analysis[0]["risk_score"] == 12.5
+
+
+def test_clear_history_does_not_clear_scan_analysis(history_service, sample_result):
+    history_service.save_scan(make_result(sample_result, "PHISHING", 1), OWNER)
+    history_service.save_scan(make_result(sample_result, "SUSPICIOUS", 2), OWNER)
+
+    assert history_service.clear_history(OWNER) == 2
+    assert history_service.get_history(OWNER)["total"] == 0
+
+    analysis = history_service.get_scan_analysis(OWNER)
+    assert len(analysis) == 2
+    assert {row["prediction"] for row in analysis} == {"PHISHING", "SUSPICIOUS"}
 
 
 def test_clear_history(history_service, sample_result):
