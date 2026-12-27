@@ -88,7 +88,7 @@ def test_http_connection_uses_the_validated_ip_not_a_second_dns_lookup(monkeypat
             sent.append(data)
 
         def recv(self, size):
-            return b"HTTP/1.1 200 OK\\r\\nContent-Length: 0\\r\\n\\r\\n"
+            return b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n"
 
         def close(self):
             pass
