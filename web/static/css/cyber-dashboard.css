@@ -360,44 +360,35 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 }
 
 
-/* Place the seven-day total beneath Risk Gauge to balance the two insight panels. */
-#page-overview .cyber-total-scans{
-    display:grid;
-    grid-template-columns:minmax(0,1fr) auto;
-    grid-template-rows:auto auto;
-    align-items:center;
-    column-gap:12px;
-    margin-top:12px;
-    padding:9px 12px;
-    border:1px solid rgba(91,163,218,.17);
-    border-radius:10px;
-    background:linear-gradient(110deg,rgba(21,48,77,.48),rgba(12,27,49,.62));
+
+
+/* Keep Total Scans inside Scan Analysis as a lightweight, unboxed footer. */
+#overviewThreatTrend .cyber-total-scans{
+    display:flex;
+    align-items:baseline;
+    justify-content:flex-end;
+    gap:7px;
+    margin:0 3px 0;
+    padding:2px 0 0;
+    border:0;
+    background:none;
+    box-shadow:none;
 }
-#page-overview .cyber-total-scans span{
-    grid-column:1;
-    grid-row:1;
+#overviewThreatTrend .cyber-total-scans span{
     color:#91abc8;
     font-size:9px;
     font-weight:700;
     letter-spacing:.09em;
     text-transform:uppercase;
 }
-#page-overview .cyber-total-scans strong{
-    grid-column:2;
-    grid-row:1 / span 2;
+#overviewThreatTrend .cyber-total-scans strong{
     color:#e3f5ff;
-    font-size:19px;
+    font-size:16px;
     line-height:1.1;
     font-weight:750;
     font-variant-numeric:tabular-nums;
 }
-#page-overview .cyber-total-scans small{
-    grid-column:1;
-    grid-row:2;
-    margin-top:3px;
+#overviewThreatTrend .cyber-total-scans small{
     color:#7893b2;
     font-size:9px;
-}
-@media(max-width:760px){
-    #page-overview .cyber-total-scans{margin-top:10px}
 }
