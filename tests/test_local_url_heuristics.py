@@ -52,3 +52,9 @@ def test_allowlisted_domain_still_runs_url_heuristics(intelligence, monkeypatch)
 def test_normal_known_domains_do_not_match_typo_brand_rule(intelligence):
     result = intelligence.analyze("https://paypal.com/login")
     assert result["brand_impersonation_match"] is False
+
+
+def test_shortened_links_are_not_silently_marked_low_risk(intelligence):
+    result = intelligence.analyze("https://bit.ly/3example")
+    assert result["rule_risk_score"] >= 35
+    assert any(item["name"] == "URL shortener" for item in result["indicators"])
