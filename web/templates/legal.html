@@ -8,6 +8,9 @@
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Cpath%20d='M32%204%208%2013v18c0%2015%2010%2026%2024%2031%2014-5%2024-16%2024-31V13z'%20fill='%23c0392b'/%3E%3Cpath%20d='M22%2032l7%207%2013-15'%20fill='none'%20stroke='%23fff'%20stroke-width='6'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=1">
     <style>
+        body{min-height:100vh;background:#080f19;color:var(--text);background-image:radial-gradient(ellipse at 15% 12%,rgba(43,174,143,.15),transparent 35%),linear-gradient(155deg,#07131b,#0b1720 55%,#09111d);background-attachment:fixed}
+        body[data-policy="terms-of-service"]{background-image:radial-gradient(ellipse at 88% 12%,rgba(72,126,213,.2),transparent 36%),linear-gradient(145deg,#08101e,#101b2c 56%,#09111c)}
+        body[data-policy="security-disclaimer"]{background-image:radial-gradient(ellipse at 12% 16%,rgba(202,133,55,.18),transparent 34%),radial-gradient(ellipse at 90% 84%,rgba(155,67,72,.12),transparent 32%),linear-gradient(145deg,#17100e,#171725 58%,#0d1420)}
         .legal-shell { width:min(960px, calc(100% - 36px)); margin:clamp(22px,5vw,54px) auto; }
         .legal-top { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:28px; }
         .legal-top a,.legal-links a { color:#8fb8ff; text-decoration:none; }
@@ -25,7 +28,7 @@
         .legal-footer { color:var(--muted); font-size:11px; margin:20px 4px; }
         .legal-top a { display:inline-flex; align-items:center; gap:8px; padding:9px 12px; border:1px solid var(--border); border-radius:9px; background:var(--surface); }\n        .legal-links a { padding:8px 10px; border-radius:8px; background:rgba(143,184,255,.07); }\n        .legal-links a:hover { background:rgba(143,184,255,.14); }\n        @media(max-width:560px){.legal-top{align-items:flex-start;flex-direction:column}.legal-card{border-radius:14px}.legal-section{margin:24px 0;padding-top:18px}}\n    </style>
 </head>
-<body>
+<body data-policy="{{ page_title|lower|replace(' ', '-') }}">
 <div class="legal-shell">
     <div class="legal-top">
         <a href="/"><strong>← PhishGuard</strong></a>
