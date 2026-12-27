@@ -82,3 +82,29 @@ def test_community_providers_require_explicit_commercial_authorization(monkeypat
     assert overview["Google Safe Browsing"]["ready"] is False
     assert overview["URLhaus"]["ready"] is False
     assert overview["OpenPhish feed"]["ready"] is False
+
+
+def test_google_web_risk_positive_match_is_reported(monkeypatch):
+    monkeypatch.setenv("GOOGLE_WEB_RISK_API_KEY", "web-risk-key")
+
+    def fake_get(url, **kwargs):
+        assert url == "https://webrisk.googleapis.com/v1/uris:search"
+        assert kwargs["params"]["key"] == "web-risk-key"
+        assert kwargs["params"]["uri"] == "https://malicious.example/login"
+        return FakeResponse({
+            "threat": {
+                "threatTypes": ["SOCIAL_ENGINEERING"],
+                "expireTime": "2026-12-27T18:00:00Z",
+            }
+        })
+
+    monkeypatch.setattr(
+        "backend.services.threat_intelligence.requests.get", fake_get
+    )
+    service = ThreatIntelligenceService()
+    result = service.analyze("https://malicious.example/login")
+
+    assert result["configured"] is True
+    assert result["match"] is True
+    assert result["providers"][0]["provider"] == "Google Web Risk"
+    assert result["providers"][0]["details"] == ["SOCIAL_ENGINEERING"]
