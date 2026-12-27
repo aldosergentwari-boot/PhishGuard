@@ -461,37 +461,30 @@ function renderOverviewInsights(records) {
             return date && !Number.isNaN(date.getTime()) && date.toDateString() === key;
         }).length;
     });
-    // Keep the seven original vertical scan columns, with a continuous wave-shaped color edge.
+    // Keep the seven original columns; clip the smooth wave fill to each bar.
     const maxCount = Math.max(1, ...counts);
-    const left = 70;
-    const step = 93;
-    const baseline = 150;
-    const maxWaveHeight = 30;
-    const points = counts.map((count, index) => ({
-        x: left + (index * step),
-        y: baseline - ((count / maxCount) * maxWaveHeight),
-        count,
-        day: days[index].toLocaleDateString(undefined, {weekday: 'short'})
+    const left = 70, step = 93, baseline = 150, maxWaveHeight = 90;
+    const points = counts.map((count,index)=>({
+        x:left+(index*step), y:baseline-((count/maxCount)*maxWaveHeight), count,
+        day:days[index].toLocaleDateString(undefined,{weekday:'short'})
     }));
-    const smoothPath = points.reduce((path, point, index) => {
-        if (index === 0) return 'M ' + point.x + ' ' + point.y;
-        const previous = points[index - 1];
-        const middle = (previous.x + point.x) / 2;
-        return path + ' C ' + middle + ' ' + previous.y + ', ' + middle + ' ' + point.y + ', ' + point.x + ' ' + point.y;
-    }, '');
-    const areaPath = smoothPath + ' L ' + points[points.length - 1].x + ' ' + baseline +
-        ' L ' + points[0].x + ' ' + baseline + ' Z';
-    const tracks = points.map(point =>
-        '<rect x="' + (point.x - 14) + '" y="60" width="28" height="90" rx="4" class="cyber-wave-track"/>' +
-        '<text x="' + point.x + '" y="49" class="cyber-wave-value">' + point.count + '</text>' +
-        '<text x="' + point.x + '" y="168" class="cyber-wave-day">' + escapeHtml(point.day) + '</text>'
+    const wave = points.reduce((path,point,index)=>{
+        if(index===0)return 'M '+point.x+' '+point.y;
+        const previous=points[index-1],middle=(previous.x+point.x)/2;
+        return path+' C '+middle+' '+previous.y+', '+middle+' '+point.y+', '+point.x+' '+point.y;
+    },'');
+    const area = wave+' L '+points[points.length-1].x+' '+baseline+' L '+points[0].x+' '+baseline+' Z';
+    const bars = points.map(point=>
+        '<g><title>'+point.count+' scan(s) on '+escapeHtml(point.day)+'</title>'+
+        '<rect x="'+(point.x-14)+'" y="60" width="28" height="90" rx="4" class="cyber-wave-track"/>'+
+        '<text x="'+point.x+'" y="49" class="cyber-wave-value">'+point.count+'</text>'+
+        '<text x="'+point.x+'" y="168" class="cyber-wave-day">'+escapeHtml(point.day)+'</text></g>'
     ).join('');
-    trend.innerHTML = '<svg class="cyber-wave-svg" viewBox="0 0 700 188" role="img" aria-label="Seven day scan analysis columns with a continuous wave-shaped activity fill">' +
-        '<defs><linearGradient id="scanWaveFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#24c9f4" stop-opacity=".88"/><stop offset="48%" stop-color="#278fe9" stop-opacity=".65"/><stop offset="100%" stop-color="#514bd8" stop-opacity=".18"/></linearGradient><linearGradient id="scanWaveLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#35d8ed"/><stop offset="55%" stop-color="#259df0"/><stop offset="100%" stop-color="#655cf0"/></linearGradient></defs>' +
-        '<path d="' + areaPath + '" class="cyber-wave-fill"/>' +
-        tracks +
-        '<path d="' + smoothPath + '" class="cyber-wave-line"/>' +
-        '</svg>';
+    const clips = points.map(point=>'<rect x="'+(point.x-14)+'" y="60" width="28" height="90" rx="4"/>').join('');
+    trend.innerHTML = '<svg class="cyber-wave-svg" viewBox="0 0 700 188" role="img" aria-label="Seven day scan analysis columns with a continuous wave-shaped fill">'+
+        '<defs><linearGradient id="scanWaveFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#24c9f4" stop-opacity=".92"/><stop offset="48%" stop-color="#278fe9" stop-opacity=".72"/><stop offset="100%" stop-color="#514bd8" stop-opacity=".42"/></linearGradient><linearGradient id="scanWaveLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#35d8ed"/><stop offset="55%" stop-color="#259df0"/><stop offset="100%" stop-color="#655cf0"/></linearGradient><clipPath id="scanWaveBars">'+clips+'</clipPath></defs>'+
+        bars+'<path d="'+area+'" class="cyber-wave-fill" clip-path="url(#scanWaveBars)"/>'+
+        '<path d="'+wave+'" class="cyber-wave-line"/></svg>';
 }
 
 
