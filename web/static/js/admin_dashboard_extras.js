@@ -60,13 +60,15 @@ function startAdminMonthEndCountdown(elementId) {
     const update = () => {
         const now = new Date();
         const nextMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
-        const remainingMs = nextMonth.getTime() - now.getTime();
-        const days = Math.max(0, Math.ceil(remainingMs / 86400000));
+        const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+        const nextMonthUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1);
+        // Exclude the current day; count only full calendar days after today.
+        const days = Math.max(0, Math.round((nextMonthUtc - todayUtc) / 86400000) - 1);
         const value = element.querySelector("strong");
         const detail = element.querySelector("small");
         if (value) value.textContent = String(days);
-        if (detail) detail.textContent = days === 1 ? "DAY LEFT THIS MONTH" : "DAYS LEFT THIS MONTH";
-        element.setAttribute("aria-label", days + " days until the UTC month ends");
+        if (detail) detail.textContent = days === 1 ? "DAY AFTER TODAY" : "DAYS AFTER TODAY";
+        element.setAttribute("aria-label", days + " full days remain after today in the UTC month");
     };
     update();
     window.setInterval(update, 60000);
