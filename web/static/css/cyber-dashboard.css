@@ -54,17 +54,16 @@ tbody tr:hover{background:rgba(73,177,128,.055)!important}
 .cyber-gauge-caption{display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid rgba(91,207,161,.12);padding-top:13px;color:#80d7ae;font-size:10px;letter-spacing:.8px}
 .cyber-gauge-caption small{color:#668b7c;font-size:9px;text-align:right}
 .cyber-trend-chart{width:100%;min-height:190px;padding:8px 0 0;overflow:hidden}
-.cyber-area-svg{display:block;width:100%;height:auto;min-height:176px;overflow:visible}
-.cyber-area-grid{stroke:rgba(112,157,199,.13);stroke-width:1;stroke-dasharray:3 7}
-.cyber-area-fill{fill:url(#scanAreaFill);stroke:none}
-.cyber-area-line{fill:none;stroke:url(#scanAreaLine);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px rgba(56,174,235,.32))}
-.cyber-area-point{fill:#0d1d30;stroke:#69d7ef;stroke-width:2.5}
-.cyber-area-value{fill:#c2e9ff;font-size:11px;font-weight:700;text-anchor:middle;font-variant-numeric:tabular-nums}
-.cyber-area-day{fill:#819fba;font-size:10px;text-anchor:middle}
+.cyber-wave-svg{display:block;width:100%;height:auto;min-height:176px;overflow:visible}
+.cyber-wave-fill{fill:url(#scanWaveFill);stroke:none}
+.cyber-wave-line{fill:none;stroke:url(#scanWaveLine);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px rgba(56,174,235,.32))}
+.cyber-wave-track{fill:rgba(15,39,61,.48);stroke:rgba(89,150,196,.22);stroke-width:1}
+.cyber-wave-value{fill:#c2e9ff;font-size:11px;font-weight:700;text-anchor:middle;font-variant-numeric:tabular-nums}
+.cyber-wave-day{fill:#819fba;font-size:10px;text-anchor:middle}
 .cyber-empty{grid-column:1/-1;align-self:center;text-align:center;color:#7394aa;font-size:11px;padding:28px 8px}
 .cyber-admin-trend{margin:18px 0 22px;padding:18px;border-radius:14px}
 .cyber-admin-trend .section-head{margin:0 0 8px}
-@media(max-width:760px){.cyber-insights-grid{grid-template-columns:1fr}.cyber-gauge{width:154px;height:154px}.cyber-area-svg{min-height:150px}}
+@media(max-width:760px){.cyber-insights-grid{grid-template-columns:1fr}.cyber-gauge{width:154px;height:154px}.cyber-wave-svg{min-height:150px}}
 /* Near-real-time security event feeds and service heartbeat */
 .cyber-events-panel{margin-top:16px;padding:18px;border-radius:14px}
 .cyber-events-panel .panel-heading,.cyber-events-panel .section-head{margin-bottom:8px}
