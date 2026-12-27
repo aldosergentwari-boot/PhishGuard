@@ -53,3 +53,23 @@ labelAdminTables();
 const adminTableObserver=new MutationObserver(labelAdminTables);
 document.querySelectorAll(".table-wrap").forEach(wrap=>adminTableObserver.observe(wrap,{childList:true,subtree:true}));
 })();
+
+function startAdminMonthEndCountdown(elementId) {
+    const element = document.getElementById(elementId);
+    if (!element) return;
+    const update = () => {
+        const now = new Date();
+        const nextMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+        const remainingMs = nextMonth.getTime() - now.getTime();
+        const days = Math.max(0, Math.ceil(remainingMs / 86400000));
+        const value = element.querySelector("strong");
+        const detail = element.querySelector("small");
+        if (value) value.textContent = String(days);
+        if (detail) detail.textContent = days === 1 ? "DAY LEFT THIS MONTH" : "DAYS LEFT THIS MONTH";
+        element.setAttribute("aria-label", days + " days until the UTC month ends");
+    };
+    update();
+    window.setInterval(update, 60000);
+}
+
+document.addEventListener('DOMContentLoaded',()=>startAdminMonthEndCountdown('adminMonthCountdown'));
