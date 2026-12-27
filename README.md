@@ -8,7 +8,7 @@ A phishing URL detection project with a Flask web dashboard, a Tkinter desktop c
 - Local heuristic checks, advanced brand-impersonation checks, and local blocklist/allowlist matching.
 - Safe header-only redirect inspection for supported short links, with public-IP validation on every redirect hop.
 - Optional RDAP domain-age, DNS, and HTTPS certificate inspection.
-- Google Safe Browsing, URLhaus, and OpenPhish integrations only when the required commercial authorization and credentials/feed configuration are present.
+- Google Web Risk integration for commercial reputation checks, plus Google Safe Browsing, URLhaus, and OpenPhish only when the required authorization and credentials/feed configuration are present.
 - Web dashboard with overview, URL scanner, scan history, filtering, pagination, and CSV export.
 - Desktop scanner built with Python Tkinter, with persistent device-local scan history.
 - SQLite history storage.
@@ -33,6 +33,7 @@ The previous Random Forest model is retained as a comparison artifact, but it is
 The scanner combines local ML and URL rules with optional online metadata and reputation checks. Built-in online checks can inspect RDAP registration age, DNS answers, HTTPS certificate validity, and supported short-link redirect chains. Redirect inspection sends header-only requests, does not download page content, and blocks private, loopback, link-local, and metadata IP destinations.
 
 Third-party community feeds have commercial-use restrictions. PhishGuard does not enable them by default:
+- Google Web Risk is the supported Google option for commercial URL reputation lookups; configure `GOOGLE_WEB_RISK_API_KEY` after enabling the API in Google Cloud.
 - Google Safe Browsing API is non-commercial by default. Commercial deployments should use Google Web Risk or obtain an applicable separate agreement.
 - OpenPhish Community Feed is disabled by default. Configure a licensed feed URL and explicit authorization only after receiving the required written permission or subscription.
 - URLhaus Community API is disabled by default for commercial deployments unless the operator confirms the applicable fair-use terms or has an enhanced commercial subscription.
@@ -91,7 +92,7 @@ Create a Render **Web Service** connected to the GitHub repository and use:
 - Liveness check path: `/api/health`
 - Readiness check path: `/api/ready` (checks that the ML model and primary database are available)
 
-Configure authorized intelligence providers through Render Environment Variables. Do not enable Google Safe Browsing, URLhaus, or OpenPhish for commercial traffic until the required terms, written permission, or commercial subscription have been confirmed. Keep all keys private; never commit `.env` or paste API keys into source files.
+Configure authorized intelligence providers through Render Environment Variables. Use `GOOGLE_WEB_RISK_API_KEY` for commercial Google lookups. Do not enable Google Safe Browsing, URLhaus, or OpenPhish for commercial traffic until the required terms, written permission, or commercial subscription have been confirmed. Keep all keys private; never commit `.env` or paste API keys into source files.
 
 **Storage note:** the default SQLite database is stored inside the project directory. On hosts with an ephemeral filesystem, history and account records can be reset when the service is redeployed or restarted. For Render, attach a persistent disk (for example mounted at `/var/data`) and set `PHISHGUARD_DATABASE_PATH=/var/data/phishguard.db` in the service environment. The application uses this same database path for accounts, subscriptions, payment records, and scan history. Back up the persistent disk regularly; a persistent disk is not itself a backup.
 
