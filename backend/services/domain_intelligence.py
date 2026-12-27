@@ -59,7 +59,7 @@ def inspect_domain(url: str, *, timeout: float = TIMEOUT_SECONDS):
                         addresses.append(address)
                 except ValueError:
                     continue
-        except OSError:
+        except (OSError, UnicodeError):
             return {
                 "provider": "DNS and TLS inspection",
                 "status": "partial",
@@ -135,6 +135,7 @@ def inspect_domain(url: str, *, timeout: float = TIMEOUT_SECONDS):
             except OSError:
                 pass
 
+    result["status"] = "partial"
     result["tls_status"] = "invalid_or_unavailable"
     result["signals"].append("HTTPS certificate could not be validated")
     result["tls_error"] = (last_error or "TLS inspection failed")[:240]
