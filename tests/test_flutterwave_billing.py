@@ -140,3 +140,46 @@ def test_valid_verified_payment_activates_subscription_once(client, monkeypatch)
         ).fetchone()
     assert row["status"] == "successful"
     assert row["provider_transaction_id"] == "789"
+
+
+def test_currency_country_list_is_curated_and_includes_key_markets(monkeypatch):
+    from backend.services import currency_service
+
+    countries = currency_service.get_countries(force_refresh=True)
+    by_code = {item["code"]: item for item in countries}
+
+    assert len(countries) >= 35
+    for code, expected_currency in {
+        "RW": "RWF", "US": "USD", "GB": "GBP", "KE": "KES",
+        "CA": "CAD", "IN": "INR", "JP": "JPY", "BR": "BRL",
+        "DE": "EUR", "AE": "AED",
+    }.items():
+        assert by_code[code]["currency"] == expected_currency
+
+
+def test_subscription_quote_uses_usd_fallback_when_local_rate_is_missing(monkeypatch):
+    from backend.services import currency_service
+
+    monkeypatch.setattr(currency_service, "get_usd_rates", lambda: {
+        "rates": {"USD": 1.0}, "updated_at": None, "source": "USD fallback"
+    })
+    quote = currency_service.build_subscription_quote("pro", "JP", "USD")
+    assert quote["country_name"] == "Japan"
+    assert quote["currency_code"] == "USD"
+    assert quote["amount"] == quote["base_amount_usd"]
+    assert quote["local_quote_available"] is False
+
+
+def test_brand_impersonation_returns_only_curated_official_destination():
+    from backend.services.local_intelligence import LocalIntelligenceService
+
+    match = LocalIntelligenceService._brand_impersonation(
+        "paypal-login-secure.example", "https://paypal-login-secure.example/signin"
+    )
+    assert match["brand"] == "paypal"
+    assert match["official_url"] == "https://www.paypal.com/"
+
+    unknown = LocalIntelligenceService._brand_impersonation(
+        "unrelated-login.example", "https://unrelated-login.example/login"
+    )
+    assert unknown is None
