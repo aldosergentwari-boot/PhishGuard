@@ -142,7 +142,7 @@ class HybridDetectionService:
         trusted_domain_override = (
             allowlist_match
             and not (blocklist_match or external_match or brand_match)
-            and local_result["rule_risk_score"] < RULE_THRESHOLD
+            and local_result["rule_risk_score"] < SUSPICIOUS_RISK_MIN
         )
         ml_confidence_applicable = not trusted_domain_override
 
