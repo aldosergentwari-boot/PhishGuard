@@ -64,3 +64,21 @@ def test_google_safe_browsing_positive_match_is_reported(monkeypatch):
 
     assert result["match"] is True
     assert result["providers"][0]["details"] == ["SOCIAL_ENGINEERING"]
+
+
+def test_community_providers_require_explicit_commercial_authorization(monkeypatch):
+    monkeypatch.setenv("GOOGLE_SAFE_BROWSING_API_KEY", "google-key")
+    monkeypatch.setenv("URLHAUS_AUTH_KEY", "urlhaus-key")
+    monkeypatch.setenv("OPENPHISH_FEED_URL", "https://feed.example/feed.txt")
+    monkeypatch.delenv("GOOGLE_SAFE_BROWSING_COMMERCIAL_AUTHORIZED", raising=False)
+    monkeypatch.delenv("URLHAUS_COMMERCIAL_AUTHORIZED", raising=False)
+    monkeypatch.delenv("OPENPHISH_COMMERCIAL_AUTHORIZED", raising=False)
+
+    service = ThreatIntelligenceService()
+
+    assert service.configured is False
+    assert service.feed_url == ""
+    overview = {item["name"]: item for item in service.provider_overview()}
+    assert overview["Google Safe Browsing"]["ready"] is False
+    assert overview["URLhaus"]["ready"] is False
+    assert overview["OpenPhish feed"]["ready"] is False
