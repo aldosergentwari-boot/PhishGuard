@@ -475,8 +475,14 @@ def management_analytics():
                WHERE u.is_active=1 AND LOWER(u.email)<>?""",
             (now.isoformat(), now.isoformat(), now.isoformat(), _owner_email()),
         ).fetchone()
+        guest_accounts = db.execute(
+            """SELECT COUNT(DISTINCT owner_id) FROM scan_usage
+               WHERE owner_id NOT LIKE 'account:%' AND scanned_at>=?""",
+            (month_start,),
+        ).fetchone()[0]
+    # Include guest identities as well as registered-account plan allowances.
     # One aggregate query keeps the 20-second admin refresh inexpensive.
-    scan_capacity_monthly = max(10, int(capacity_row["capacity"] or 0))
+    scan_capacity_monthly = max(10, int(capacity_row["capacity"] or 0) + int(guest_accounts or 0) * 10)
 
     scan_activity_7d = []
     for offset in range(6, -1, -1):
