@@ -90,6 +90,37 @@ def get_history():
         }), 500
 
 
+@history_bp.route("/api/scan-analysis", methods=["GET"])
+def get_scan_analysis():
+    try:
+        owner_id = get_current_user_id()
+        days = request.args.get("days", default=7, type=int)
+        if days is None or days < 1 or days > 90:
+            return jsonify({
+                "success": False,
+                "error": "Days must be between 1 and 90."
+            }), 400
+
+        records = get_history_service().get_scan_analysis(
+            owner_id=owner_id,
+            days=days,
+        )
+        return jsonify({
+            "success": True,
+            "data": {
+                "days": days,
+                "records": records,
+                "total": len(records),
+            }
+        }), 200
+    except Exception:
+        current_app.logger.exception("Failed to retrieve scan analysis")
+        return jsonify({
+            "success": False,
+            "error": "Could not retrieve scan analysis."
+        }), 500
+
+
 @history_bp.route("/api/history/<int:scan_id>", methods=["GET"])
 def get_scan(scan_id):
     try:
