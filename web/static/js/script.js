@@ -365,7 +365,21 @@ async function getOverviewData() {
         chartRecords.push(...pageRecords);
     }
 
-    return { records, chartRecords, total, phishing, suspicious, legitimate };
+    // Analytics are sourced from retained usage events, not deletable history.
+    const analysisResponse = await fetch('/api/scan-analysis?days=7', {
+        method: 'GET',
+        credentials: 'same-origin',
+        headers: { 'Accept': 'application/json' },
+        cache: 'no-store'
+    });
+    if (!analysisResponse.ok) throw new Error(`HTTP Error: ${analysisResponse.status}`);
+    const analysisPayload = await analysisResponse.json();
+    if (analysisPayload.success === false) {
+        throw new Error(analysisPayload.error || 'Unable to load scan analysis.');
+    }
+    const analysisRecords = analysisPayload.data?.records || [];
+
+    return { records, chartRecords, analysisRecords, total, phishing, suspicious, legitimate };
 }
 
 // Update the four statistic cards
@@ -613,7 +627,7 @@ async function loadOverview(silent = false) {
             state.lastSecurityEventId = newestId;
         }
         updateOverviewCards(data);
-        renderOverviewInsights(data.chartRecords || data.records);
+        renderOverviewInsights(data.analysisRecords || data.chartRecords || data.records);
         renderRecentScans(data.records);
     } catch (error) {
         console.error('[PhishGuard] Overview error:', error);
