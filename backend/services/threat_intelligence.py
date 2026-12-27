@@ -36,6 +36,7 @@ from dotenv import load_dotenv
 
 from backend.config import BASE_DIR
 from ml.features.extract_features import normalize_url
+from backend.services.domain_intelligence import inspect_domain
 
 load_dotenv(BASE_DIR / ".env")
 
@@ -158,6 +159,12 @@ class ThreatIntelligenceService:
                 "ready": self.domain_age_enabled,
                 "needs_key": False,
                 "shares": "domain name only",
+            },
+            {
+                "name": "DNS and TLS inspection",
+                "ready": True,
+                "needs_key": False,
+                "shares": "DNS hostname lookup and HTTPS certificate metadata",
             },
         ]
 
@@ -449,6 +456,8 @@ class ThreatIntelligenceService:
             jobs.append(self._openphish)
         if include_keyless and self.domain_age_enabled:
             jobs.append(self._domain_age)
+        if include_keyless:
+            jobs.append(inspect_domain)
 
         checks = []
 
@@ -459,7 +468,13 @@ class ThreatIntelligenceService:
                     checks.append(future.result())
 
         # Keep a stable order in the output.
-        order = {"Google Safe Browsing": 0, "URLhaus": 1, "OpenPhish feed": 2, "RDAP domain age": 3}
+        order = {
+            "Google Safe Browsing": 0,
+            "URLhaus": 1,
+            "OpenPhish feed": 2,
+            "RDAP domain age": 3,
+            "DNS and TLS inspection": 4,
+        }
         checks.sort(key=lambda item: order.get(item["provider"], 9))
 
         match = any(item.get("match") for item in checks)
@@ -471,7 +486,7 @@ class ThreatIntelligenceService:
             status = "not_configured"
         elif not counted:
             status = "checked_no_match"
-        elif any(c["status"] == "unavailable" for c in counted):
+        elif any(c["status"] in {"unavailable", "partial"} for c in counted):
             status = "partial" if any(c["status"] in good for c in counted) else "unavailable"
         else:
             status = "match" if match else "checked_no_match"
