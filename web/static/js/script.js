@@ -423,7 +423,6 @@ function renderOverviewInsights(records) {
     const levelNode = $('overviewRiskLevel');
     const sampleNode = $('overviewRiskSample');
     const trend = $('overviewThreatTrend');
-    const totalScansNode = $('overviewTotalScans');
     const rows = Array.isArray(records) ? records : [];
     const scored = rows.map(record => {
         const raw = record?.final_risk_score ?? record?.risk_score ?? record?.ml_result?.risk_score;
@@ -1661,20 +1660,6 @@ function bindEvents() {
         const button = event.target.closest('[data-plan]');
         if (button) void requestPlanUpgrade(button.dataset.plan);
     });
-    $('manageAdConsent')?.addEventListener('click', () => {
-        goToPage('adpreferences');
-    });
-    $('manageAdvertisingConsent')?.addEventListener('click', () => {
-        if (typeof window.phishguardShowConsentPreferences === 'function') {
-            window.phishguardShowConsentPreferences();
-        } else {
-            showToast(
-                'Advertising consent controls are not configured yet. Ads remain disabled.',
-                'info'
-            );
-        }
-    });
-
     $('adminCreditForm')?.addEventListener('submit', submitAdminCreditGrant);
     $('adminLoadOverview')?.addEventListener('click', loadAdminOverview);
 
