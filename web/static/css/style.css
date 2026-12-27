@@ -1098,3 +1098,13 @@ html,body{max-width:100%;overflow-x:clip}
 .support-contact-panel p{margin:0;color:var(--muted);font-size:12px;line-height:1.75}
 .support-email-link{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border:1px solid rgba(91,216,232,.24);border-radius:8px;background:rgba(49,144,150,.1);color:#8ce4d5;text-decoration:none;font-size:12px;font-weight:700}
 .support-email-link:hover{border-color:rgba(104,215,168,.5);background:rgba(49,144,150,.17);color:#c4fff0}
+
+
+/* Verified brand destination shown beside phishing scan results. */
+.official-site-suggestion{display:flex;align-items:center;justify-content:space-between;gap:20px;margin:18px 0;padding:18px 20px;border:1px solid #315c80;border-radius:13px;background:linear-gradient(120deg,#10243a,#102b35)}
+.official-site-copy strong{display:block;color:#d9f5ff;font-size:14px}
+.official-site-copy p{margin:6px 0 0;color:#a9bfd2;font-size:12px;line-height:1.6}
+.official-site-link{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 16px;border:1px solid #42bdd0;border-radius:9px;background:#123e50;color:#e7fbff;text-decoration:none;font-weight:800;font-size:12px}
+.official-site-link:hover{background:#18576a}
+.official-site-link:focus-visible{outline:2px solid #6ee7f2;outline-offset:3px}
+@media(max-width:640px){.official-site-suggestion{align-items:stretch;flex-direction:column}.official-site-link{width:100%}}
