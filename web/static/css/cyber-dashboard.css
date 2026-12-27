@@ -363,37 +363,3 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
 
 
-/* Fine digital drizzle inside the Scan Analysis wave. */
-#overviewThreatTrend .cyber-digital-drizzle{
-    fill:none;
-    stroke:#c9f5ff;
-    stroke-width:1.15;
-    stroke-linecap:round;
-    opacity:.58;
-    pointer-events:none;
-}
-#overviewThreatTrend .cyber-digital-drizzle path{
-    transform-box:fill-box;
-    transform-origin:center;
-    animation:cyber-drizzle-fall 2.8s ease-in-out infinite;
-}
-#overviewThreatTrend .cyber-digital-drizzle path:nth-child(3n){
-    opacity:.9;
-    stroke-width:1.35;
-    animation-delay:-1.1s;
-}
-#overviewThreatTrend .cyber-digital-drizzle path:nth-child(3n + 1){
-    opacity:.68;
-    animation-delay:-.45s;
-}
-#overviewThreatTrend .cyber-digital-drizzle path:nth-child(5n){
-    animation-duration:3.4s;
-    animation-delay:-2s;
-}
-@keyframes cyber-drizzle-fall{
-    0%,100%{transform:translateY(-3px);opacity:.35}
-    50%{transform:translateY(4px);opacity:1}
-}
-@media(prefers-reduced-motion:reduce){
-    #overviewThreatTrend .cyber-digital-drizzle path{animation:none}
-}
