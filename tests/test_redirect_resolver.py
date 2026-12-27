@@ -10,7 +10,7 @@ def test_resolves_relative_redirects_without_fetching_page_body(monkeypatch):
 
     def fake_head(parsed, port, timeout):
         calls.append((parsed.hostname, parsed.path, port))
-        if parsed.hostname == "short.example":
+        if parsed.path == "/a":
             return 302, {"location": "/go?x=1"}
         return 200, {}
 
@@ -42,6 +42,8 @@ def test_blocks_private_and_metadata_ip_addresses(monkeypatch):
 
 def test_blocks_redirect_to_private_network(monkeypatch):
     def fake_head(parsed, port, timeout):
+        if parsed.hostname == "127.0.0.1":
+            resolver._resolve_public_ips(parsed.hostname, port)
         return 302, {"location": "http://127.0.0.1/admin"}
 
     monkeypatch.setattr(resolver, "_request_head", fake_head)
