@@ -462,9 +462,6 @@ function renderOverviewInsights(records) {
         return validDates.filter(date => date.toDateString() === key).length;
     });
 
-    // Total scans recorded in the rolling seven-day chart window.
-    const sevenDayTotal = counts.reduce((sum, count) => sum + count, 0);
-
     // Keep the seven original columns; clip the smooth wave fill to each bar.
     const maxCount = Math.max(1, ...counts);
     const left = 70, step = 93, baseline = 150, maxWaveHeight = 90;
@@ -490,8 +487,7 @@ function renderOverviewInsights(records) {
     trend.innerHTML = '<svg class="cyber-wave-svg" viewBox="0 0 700 188" role="img" aria-label="Seven day scan analysis columns with a continuous wave-shaped fill">'+
         '<defs><linearGradient id="scanWaveFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#24c9f4" stop-opacity=".92"/><stop offset="48%" stop-color="#278fe9" stop-opacity=".72"/><stop offset="100%" stop-color="#514bd8" stop-opacity=".42"/></linearGradient><linearGradient id="scanWaveLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#35d8ed"/><stop offset="55%" stop-color="#259df0"/><stop offset="100%" stop-color="#655cf0"/></linearGradient><clipPath id="scanWaveBars">'+clips+'</clipPath></defs>'+
         bars+'<path d="'+area+'" class="cyber-wave-fill" clip-path="url(#scanWaveBars)"/>'+
-        '<path d="'+wave+'" class="cyber-wave-line"/></svg>'+
-        '<div class="cyber-total-scans" aria-label="Total scans in the last seven days"><span>Total Scans</span><strong>'+sevenDayTotal.toLocaleString()+'</strong><small>Last 7 days</small></div>';
+        '<path d="'+wave+'" class="cyber-wave-line"/></svg>';
 }
 
 
