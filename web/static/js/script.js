@@ -1176,6 +1176,34 @@ function showScanResult(record) {
         $('detectionMode').textContent = displayDetectionMode(record.detection_mode);
     }
 
+    const officialSuggestion = $('officialSiteSuggestion');
+    const officialLink = $('officialSiteLink');
+    const brandMatch = record.local_intelligence?.brand_impersonation;
+    const officialUrl = typeof brandMatch?.official_url === 'string' ? brandMatch.official_url : '';
+    let safeOfficialUrl = '';
+    try {
+        const parsedOfficialUrl = new URL(officialUrl);
+        if (parsedOfficialUrl.protocol === 'https:' &&
+            parsedOfficialUrl.username === '' && parsedOfficialUrl.password === '' &&
+            parsedOfficialUrl.hostname && !parsedOfficialUrl.port) {
+            safeOfficialUrl = parsedOfficialUrl.href;
+        }
+    } catch (_) {
+        safeOfficialUrl = '';
+    }
+    if (officialSuggestion && officialLink) {
+        const showOfficialSuggestion = (phishing || suspicious) && Boolean(brandMatch?.brand) && Boolean(safeOfficialUrl);
+        officialSuggestion.hidden = !showOfficialSuggestion;
+        if (showOfficialSuggestion) {
+            officialLink.href = safeOfficialUrl;
+            officialLink.textContent = 'Visit ' + String(brandMatch.brand).toUpperCase() + ' official website';
+            officialLink.setAttribute('aria-label', 'Open the verified official website for ' + String(brandMatch.brand));
+        } else {
+            officialLink.removeAttribute('href');
+            officialLink.textContent = 'Official website';
+        }
+    }
+
     const indicatorsList = $('indicatorsList');
 
     if (indicatorsList) {
