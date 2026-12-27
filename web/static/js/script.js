@@ -1621,12 +1621,11 @@ async function submitAdminCreditGrant(event) {
 
 async function runUserRefresh(button, task) {
     if (!button || button.dataset.refreshing === 'true') return;
-    const originalLabel = button.textContent.trim();
     button.dataset.refreshing = 'true'; button.disabled = true;
     button.setAttribute('aria-busy', 'true'); button.classList.add('is-refreshing');
     try { await task(); }
     catch (error) { console.error('[PhishGuard] Refresh failed:', error); showToast('Refresh failed: ' + (error?.message || 'Please try again.'), 'error'); }
-    finally { button.disabled = false; button.removeAttribute('aria-busy'); button.classList.remove('is-refreshing'); button.dataset.refreshing = 'false'; if (originalLabel) button.textContent = originalLabel; }
+    finally { button.disabled = false; button.removeAttribute('aria-busy'); button.classList.remove('is-refreshing'); button.dataset.refreshing = 'false'; }
 }
 
 function bindEvents() {
