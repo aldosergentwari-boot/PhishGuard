@@ -446,6 +446,43 @@ def create_app():
             ],
         )
 
+    @app.route("/advertising-preferences")
+    def advertising_preferences():
+        return render_legal_page(
+            "Advertising Preferences",
+            "How advertising eligibility, personalization, cookies, and consent work on PhishGuard.",
+            [
+                {"heading": "Advertising is determined by your plan", "paragraphs": [
+                    "PhishGuard checks your subscription eligibility and the consent signal supplied by its configured advertising consent platform. Advertising scripts are not requested when that platform is missing, unavailable, or reports that consent has not been granted.",
+                ]},
+                {"heading": "Ads on the Free plan", "paragraphs": [
+                    "Users on the Free plan may see advertisements in supported areas of the dashboard. Advertising helps support the operation and continued development of PhishGuard.",
+                ]},
+                {"heading": "Ad-free paid plans", "paragraphs": [
+                    "Eligible paid subscriptions, such as Pro and Business, are designed to provide an ad-free experience while the subscription is active. Your plan and billing status determine eligibility.",
+                    "You can review your current subscription, plan status and available upgrades on the Plans & Billings page.",
+                ]},
+                {"heading": "Advertising relevance and personalization", "paragraphs": [
+                    "Where supported by the advertising provider and applicable law, ads may be contextual or personalized. Personalization may depend on provider settings, browser controls and consent requirements in your region.",
+                    "PhishGuard does not use your scanned URLs as an advertising preference profile. URL scanning and threat detection remain separate from advertising.",
+                ]},
+                {"heading": "Cookies and advertising technologies", "paragraphs": [
+                    "Before AdSense can load, PhishGuard requires its configured consent-management platform (CMP) to provide valid IAB Transparency and Consent Framework (TCF) signals. The site applies a strict global gate and checks for affirmative consent to purposes 1, 3 and 4 and Google as an advertising vendor for every visitor. If the CMP is missing, unavailable, or consent is declined, the AdSense script is not requested.",
+                    "Third-party advertising providers may use cookies or similar technologies only in accordance with the consent signals, their own policies and applicable law. For personalized ads in the EEA, UK and Switzerland, Google requires a Google-certified CMP integrated with the IAB TCF. This page is informational; it is not a CMP or a substitute for the consent dialog.",
+                ]},
+                {"heading": "Your choices", "paragraphs": [
+                    "Where a consent-management interface is configured and available, you can use its own on-screen controls to review or change your advertising choices. This page explains the policy; it does not collect or change consent by itself.",
+                    "Choosing not to receive personalized advertising does not restrict URL scanning or account access. Eligible active Pro and Business subscriptions remain ad-free.",
+                ]},
+                {"heading": "Third-party providers", "paragraphs": [
+                    "When advertisements are served, the advertising provider may process limited technical information such as browser or device data in accordance with its own privacy terms. Review the provider's privacy information for details about its processing practices.",
+                ]},
+                {"heading": "Important note", "paragraphs": [
+                    "Advertising availability can change based on your plan, subscription status, regional requirements and the configuration of advertising services. PhishGuard's security scanning features are not conditional on interacting with an advertisement.",
+                ]},
+            ],
+        )
+
     @app.route("/security-disclaimer")
     def security_disclaimer():
         return render_legal_page(
