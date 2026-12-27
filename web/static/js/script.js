@@ -461,37 +461,36 @@ function renderOverviewInsights(records) {
             return date && !Number.isNaN(date.getTime()) && date.toDateString() === key;
         }).length;
     });
-    // Mountain-style area chart, scaled to the signed-in user's plan allowance.
-    const planAllowance = Math.max(1, Number(state.scanLimit) || 10);
-    const left = 34;
-    const step = 105;
-    const baseline = 142;
-    const points = counts.map((count, index) => {
-        const x = left + (index * step);
-        const ratio = Math.min(1, count / planAllowance);
-        const y = baseline - (ratio * 106);
-        return { x, y, count, day: days[index].toLocaleDateString(undefined, {weekday: 'short'}) };
-    });
-    const linePath = points.map((point, index) =>
-        (index === 0 ? 'M' : 'L') + point.x + ' ' + point.y
-    ).join(' ');
-    const areaPath = linePath + ' L ' + points[points.length - 1].x + ' ' + baseline +
+    // Keep the seven original vertical scan columns, with a continuous wave-shaped color edge.
+    const maxCount = Math.max(1, ...counts);
+    const left = 70;
+    const step = 93;
+    const baseline = 150;
+    const maxWaveHeight = 30;
+    const points = counts.map((count, index) => ({
+        x: left + (index * step),
+        y: baseline - ((count / maxCount) * maxWaveHeight),
+        count,
+        day: days[index].toLocaleDateString(undefined, {weekday: 'short'})
+    }));
+    const smoothPath = points.reduce((path, point, index) => {
+        if (index === 0) return 'M ' + point.x + ' ' + point.y;
+        const previous = points[index - 1];
+        const middle = (previous.x + point.x) / 2;
+        return path + ' C ' + middle + ' ' + previous.y + ', ' + middle + ' ' + point.y + ', ' + point.x + ' ' + point.y;
+    }, '');
+    const areaPath = smoothPath + ' L ' + points[points.length - 1].x + ' ' + baseline +
         ' L ' + points[0].x + ' ' + baseline + ' Z';
-    const gridLines = [36, 89, 142].map(y =>
-        '<line x1="20" y1="' + y + '" x2="674" y2="' + y + '" class="cyber-area-grid"/>'
+    const tracks = points.map(point =>
+        '<rect x="' + (point.x - 14) + '" y="60" width="28" height="90" rx="4" class="cyber-wave-track"/>' +
+        '<text x="' + point.x + '" y="49" class="cyber-wave-value">' + point.count + '</text>' +
+        '<text x="' + point.x + '" y="168" class="cyber-wave-day">' + escapeHtml(point.day) + '</text>'
     ).join('');
-    const markers = points.map(point =>
-        '<g><title>' + point.count + ' scan(s) on ' + escapeHtml(point.day) + '</title>' +
-        '<text x="' + point.x + '" y="' + Math.max(16, point.y - 12) + '" class="cyber-area-value">' + point.count + '</text>' +
-        '<circle cx="' + point.x + '" cy="' + point.y + '" r="4" class="cyber-area-point"/>' +
-        '<text x="' + point.x + '" y="174" class="cyber-area-day">' + escapeHtml(point.day) + '</text></g>'
-    ).join('');
-    trend.innerHTML = '<svg class="cyber-area-svg" viewBox="0 0 700 188" role="img" aria-label="Mountain area chart showing daily scans over the last seven days">' +
-        '<defs><linearGradient id="scanAreaFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#35c9ee" stop-opacity=".48"/><stop offset="58%" stop-color="#397ee8" stop-opacity=".22"/><stop offset="100%" stop-color="#514bd8" stop-opacity=".04"/></linearGradient><linearGradient id="scanAreaLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#42d7e8"/><stop offset="55%" stop-color="#398fe9"/><stop offset="100%" stop-color="#6964ed"/></linearGradient></defs>' +
-        gridLines +
-        '<path d="' + areaPath + '" class="cyber-area-fill"/>' +
-        '<path d="' + linePath + '" class="cyber-area-line"/>' +
-        markers +
+    trend.innerHTML = '<svg class="cyber-wave-svg" viewBox="0 0 700 188" role="img" aria-label="Seven day scan analysis columns with a continuous wave-shaped activity fill">' +
+        '<defs><linearGradient id="scanWaveFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#24c9f4" stop-opacity=".88"/><stop offset="48%" stop-color="#278fe9" stop-opacity=".65"/><stop offset="100%" stop-color="#514bd8" stop-opacity=".18"/></linearGradient><linearGradient id="scanWaveLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#35d8ed"/><stop offset="55%" stop-color="#259df0"/><stop offset="100%" stop-color="#655cf0"/></linearGradient></defs>' +
+        '<path d="' + areaPath + '" class="cyber-wave-fill"/>' +
+        tracks +
+        '<path d="' + smoothPath + '" class="cyber-wave-line"/>' +
         '</svg>';
 }
 
