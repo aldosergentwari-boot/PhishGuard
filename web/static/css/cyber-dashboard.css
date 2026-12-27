@@ -376,3 +376,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .cyber-week-total small{font-size:9px;line-height:1.25;letter-spacing:.09em;font-weight:700;color:#b4cde1}
 .page-heading-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 @media(max-width:620px){.page-heading-actions{width:100%;justify-content:flex-start}.cyber-week-total{gap:6px;padding:5px 7px}.cyber-week-total strong{font-size:17px}.cyber-week-total small{font-size:8px}}
+
+/* Quiet, compact month countdown tucked beneath the User Dashboard intro. */
+.cyber-month-countdown-subtle{display:inline-flex;align-items:center;gap:7px;margin-top:9px;padding:3px 8px;border:1px solid rgba(91,177,210,.16);border-radius:7px;background:rgba(26,69,91,.13);color:#a9c7d8;max-width:100%;width:max-content}
+.cyber-month-countdown-subtle strong{font-size:13px;color:#79cfe9;font-weight:750}
+.cyber-month-countdown-subtle small{max-width:none;font-size:8px;letter-spacing:.07em;color:#a9c7d8;white-space:nowrap}
+@media(max-width:560px){.cyber-month-countdown-subtle{margin-top:7px;padding:3px 7px;gap:6px}.cyber-month-countdown-subtle strong{font-size:12px}.cyber-month-countdown-subtle small{font-size:7px;letter-spacing:.045em}}
