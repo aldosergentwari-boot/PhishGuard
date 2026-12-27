@@ -342,26 +342,26 @@ class LocalIntelligenceService:
 
             if features["has_punycode"]:
 
-                score += 25
+                score += 35
 
                 indicators.append({
                     "name": "Punycode",
                     "description": (
-                        "The domain contains an xn-- encoded label."
+                        "The domain contains an encoded internationalized label that may imitate another domain."
                     ),
-                    "weight": 25
+                    "weight": 35
                 })
 
             if features["uses_shortener"]:
 
-                score += 10
+                score += 35
 
                 indicators.append({
                     "name": "URL shortener",
                     "description": (
-                        "The URL uses a known URL shortening service."
+                        "The shortened URL hides its final destination; verify it before opening."
                     ),
-                    "weight": 10
+                    "weight": 35
                 })
 
             suspicious_count = min(
