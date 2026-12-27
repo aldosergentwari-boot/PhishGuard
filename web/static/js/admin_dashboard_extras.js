@@ -11,31 +11,22 @@ async function threatTrend(){
   const rows=Array.isArray(d.scan_activity_7d)?d.scan_activity_7d:[];
   const values=rows.map(x=>Number(x.total_scans)||0);
   if(!rows.length){el.innerHTML='<div class="cyber-empty">No scan history is available for this period.</div>';return}
-  const busiestDay=Math.max(1,...values);
-  const count=rows.length;
-  const left=count===7?70:70;
-  const step=count===7?93:558/Math.max(1,count-1);
-  const baseline=150;
-  const points=rows.map((x,index)=>{
-   const value=values[index];
-   const day=new Date(x.day+"T00:00:00Z").toLocaleDateString(undefined,{weekday:"short",timeZone:"UTC"});
-   return {x:left+index*step,y:baseline-(value/busiestDay*30),value,day};
-  });
+  const busiestDay=Math.max(1,...values),count=rows.length,left=70,step=count===7?93:558/Math.max(1,count-1),baseline=150;
+  const points=rows.map((x,index)=>({x:left+index*step,y:baseline-(values[index]/busiestDay*90),value:values[index],day:new Date(x.day+"T00:00:00Z").toLocaleDateString(undefined,{weekday:"short",timeZone:"UTC"})}));
   const wave=points.reduce((path,point,index)=>{
    if(index===0)return "M "+point.x+" "+point.y;
    const previous=points[index-1],middle=(previous.x+point.x)/2;
    return path+" C "+middle+" "+previous.y+", "+middle+" "+point.y+", "+point.x+" "+point.y;
   },"");
   const area=wave+" L "+points[points.length-1].x+" "+baseline+" L "+points[0].x+" "+baseline+" Z";
-  const bars=points.map(point=>
-   '<g><title>'+point.value.toLocaleString()+' scans · '+esc(point.day)+' · Phishing, Suspicious and Legitimate</title>'+
+  const bars=points.map(point=>'<g><title>'+point.value.toLocaleString()+' scans · '+esc(point.day)+' · Phishing, Suspicious and Legitimate</title>'+
    '<rect x="'+(point.x-14)+'" y="60" width="28" height="90" rx="4" class="cyber-wave-track"/>'+
    '<text x="'+point.x+'" y="49" class="cyber-wave-value">'+point.value.toLocaleString()+'</text>'+
-   '<text x="'+point.x+'" y="168" class="cyber-wave-day">'+esc(point.day)+'</text></g>'
-  ).join("");
-  el.innerHTML='<svg class="cyber-wave-svg" viewBox="0 0 700 188" role="img" aria-label="Seven day admin scan analysis with a continuous wave-shaped activity fill">'+
-   '<defs><linearGradient id="adminScanWaveFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#24c9f4" stop-opacity=".88"/><stop offset="48%" stop-color="#278fe9" stop-opacity=".65"/><stop offset="100%" stop-color="#514bd8" stop-opacity=".18"/></linearGradient><linearGradient id="adminScanWaveLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#35d8ed"/><stop offset="55%" stop-color="#259df0"/><stop offset="100%" stop-color="#655cf0"/></linearGradient></defs>'+
-   '<path d="'+area+'" class="cyber-admin-wave-fill"/>'+bars+
+   '<text x="'+point.x+'" y="168" class="cyber-wave-day">'+esc(point.day)+'</text></g>').join("");
+  const clips=points.map(point=>'<rect x="'+(point.x-14)+'" y="60" width="28" height="90" rx="4"/>').join("");
+  el.innerHTML='<svg class="cyber-wave-svg" viewBox="0 0 700 188" role="img" aria-label="Seven day admin scan analysis with a continuous wave-shaped fill">'+
+   '<defs><linearGradient id="adminScanWaveFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#24c9f4" stop-opacity=".92"/><stop offset="48%" stop-color="#278fe9" stop-opacity=".72"/><stop offset="100%" stop-color="#514bd8" stop-opacity=".42"/></linearGradient><linearGradient id="adminScanWaveLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#35d8ed"/><stop offset="55%" stop-color="#259df0"/><stop offset="100%" stop-color="#655cf0"/></linearGradient><clipPath id="adminScanWaveBars">'+clips+'</clipPath></defs>'+
+   bars+'<path d="'+area+'" class="cyber-admin-wave-fill" clip-path="url(#adminScanWaveBars)"/>'+
    '<path d="'+wave+'" class="cyber-admin-wave-line"/></svg>';
  }catch(e){el.innerHTML='<div class="cyber-empty">'+esc(e.message)+'</div>'}
 }
