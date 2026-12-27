@@ -102,6 +102,7 @@ class ThreatIntelligenceService:
             "OPENPHISH_COMMERCIAL_AUTHORIZED", False
         )
 
+        self.google_web_risk_key = os.getenv("GOOGLE_WEB_RISK_API_KEY", "").strip()
         self.google_key = (
             os.getenv("GOOGLE_SAFE_BROWSING_API_KEY", "").strip()
             if google_authorized else ""
@@ -136,7 +137,7 @@ class ThreatIntelligenceService:
     @property
     def configured(self):
         """True when at least one API key is set (legacy meaning)."""
-        return bool(self.google_key or self.urlhaus_key)
+        return bool(self.google_web_risk_key or self.google_key or self.urlhaus_key)
 
     @property
     def keyless_enabled(self):
@@ -149,6 +150,13 @@ class ThreatIntelligenceService:
 
     def provider_overview(self):
         return [
+            {
+                "name": "Google Web Risk",
+                "ready": bool(self.google_web_risk_key),
+                "needs_key": True,
+                "shares": "full URL",
+                "commercial_service": True,
+            },
             {
                 "name": "Google Safe Browsing",
                 "ready": bool(self.google_key),
@@ -216,6 +224,56 @@ class ThreatIntelligenceService:
     # ------------------------------------------------------------------
     # Providers that need a key
     # ------------------------------------------------------------------
+
+    def _google_web_risk(self, url):
+        if not self.google_web_risk_key:
+            return {
+                "provider": "Google Web Risk",
+                "status": "not_configured",
+                "match": False,
+            }
+
+        endpoint = "https://webrisk.googleapis.com/v1/uris:search"
+        try:
+            response = requests.get(
+                endpoint,
+                params={
+                    "threatTypes": [
+                        "MALWARE",
+                        "SOCIAL_ENGINEERING",
+                        "UNWANTED_SOFTWARE",
+                    ],
+                    "uri": url,
+                    "key": self.google_web_risk_key,
+                },
+                timeout=self.REQUEST_TIMEOUT_SECONDS,
+            )
+            response.raise_for_status()
+            data = response.json()
+            threat = data.get("threat") if isinstance(data, dict) else None
+            threat_types = (
+                threat.get("threatTypes", [])
+                if isinstance(threat, dict) else []
+            )
+            return {
+                "provider": "Google Web Risk",
+                "status": "match" if threat_types else "no_match",
+                "match": bool(threat_types),
+                "details": list(threat_types),
+                "expires_at": threat.get("expireTime") if threat_types else None,
+            }
+        except requests.RequestException:
+            return {
+                "provider": "Google Web Risk",
+                "status": "unavailable",
+                "match": False,
+            }
+        except (ValueError, TypeError):
+            return {
+                "provider": "Google Web Risk",
+                "status": "unavailable",
+                "match": False,
+            }
 
     def _google_safe_browsing(self, url):
         if not self.google_key:
@@ -464,6 +522,8 @@ class ThreatIntelligenceService:
 
         jobs = []
 
+        if self.google_web_risk_key:
+            jobs.append(self._google_web_risk)
         if self.google_key:
             jobs.append(self._google_safe_browsing)
         if self.urlhaus_key:
@@ -485,11 +545,12 @@ class ThreatIntelligenceService:
 
         # Keep a stable order in the output.
         order = {
-            "Google Safe Browsing": 0,
-            "URLhaus": 1,
-            "OpenPhish feed": 2,
-            "RDAP domain age": 3,
-            "DNS and TLS inspection": 4,
+            "Google Web Risk": 0,
+            "Google Safe Browsing": 1,
+            "URLhaus": 2,
+            "OpenPhish feed": 3,
+            "RDAP domain age": 4,
+            "DNS and TLS inspection": 5,
         }
         checks.sort(key=lambda item: order.get(item["provider"], 9))
 
