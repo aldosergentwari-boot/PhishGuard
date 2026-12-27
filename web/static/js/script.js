@@ -491,7 +491,9 @@ function renderOverviewInsights(records) {
     if (!trend) return;
 
     trend.innerHTML = '<svg class="cyber-wave-svg" viewBox="0 0 700 188" role="img" aria-label="Seven day scan analysis columns with a continuous wave-shaped fill">'+
-        '<defs><linearGradient id="scanWaveFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#24c9f4" stop-opacity=".92"/><stop offset="48%" stop-color="#278fe9" stop-opacity=".72"/><stop offset="100%" stop-color="#514bd8" stop-opacity=".42"/></linearGradient><linearGradient id="scanWaveLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#35d8<g class="cyber-digital-drizzle" clip-path="url(#scanWaveWaterClip)">'+drizzle+'</g>="M 305 129 l -2 9"/><path d="M 342 91 l -2 9"/><path d="M 379 110 l -2 9"/><path d="M 416 129 l -2 9"/><path d="M 453 91 l -2 9"/><path d="M 490 110 l -2 9"/><path d="M 527 129 l -2 9"/><path d="M 564 91 l -2 9"/><path d="M 601 110 l -2 9"/><path d="M 638 129 l -2 9"/><path d="M 70 91 l -2 9"/><path d="M 107 110 l -2 9"/></g>'+
+        '<defs><linearGradient id="scanWaveFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#24c9f4" stop-opacity=".92"/><stop offset="48%" stop-color="#278fe9" stop-opacity=".72"/><stop offset="100%" stop-color="#514bd8" stop-opacity=".42"/></linearGradient><linearGradient id="scanWaveLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#35d8ed"/><stop offset="55%" stop-color="#259df0"/><stop offset="100%" stop-color="#655cf0"/></linearGradient><clipPath id="scanWaveBars">'+clips+'</clipPath><clipPath id="scanWaveWaterClip"><path d="'+area+'"/></clipPath></defs>'+
+        bars+'<path d="'+area+'" class="cyber-wave-fill" clip-path="url(#scanWaveBars)"/>'+
+        '<g class="cyber-digital-drizzle" clip-path="url(#scanWaveWaterClip)">'+drizzle+'</g>'+
         '<path d="'+wave+'" class="cyber-wave-line"/></svg>';
 }
 
