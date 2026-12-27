@@ -362,25 +362,29 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 }
 
 
-/* Gentle falling-rain detail inside the Scan Analysis wave. */
+/* Clearly visible, but restrained, falling rain inside the Scan Analysis wave. */
 #overviewThreatTrend .cyber-rain-streaks{
     fill:none;
-    stroke:#c8f5ff;
-    stroke-width:1.25;
+    stroke:#d8f8ff;
+    stroke-width:1.55;
     stroke-linecap:round;
-    opacity:.26;
+    opacity:.48;
     pointer-events:none;
-    animation:cyber-rain-fall 2.8s linear infinite;
+    animation:cyber-rain-fall 2.1s linear infinite;
 }
 #overviewThreatTrend .cyber-rain-streaks path:nth-child(3n){
-    opacity:.62;
+    opacity:.82;
+    stroke-width:1.75;
 }
 #overviewThreatTrend .cyber-rain-streaks path:nth-child(3n + 1){
-    opacity:.42;
+    opacity:.64;
+}
+#overviewThreatTrend .cyber-rain-streaks path:nth-child(4n){
+    stroke-width:1.25;
 }
 @keyframes cyber-rain-fall{
-    from{transform:translateY(-18px)}
-    to{transform:translateY(22px)}
+    from{transform:translateY(-20px)}
+    to{transform:translateY(24px)}
 }
 @media(prefers-reduced-motion:reduce){
     #overviewThreatTrend .cyber-rain-streaks{animation:none}
