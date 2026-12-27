@@ -7,7 +7,7 @@ def test_public_legal_pages_are_available():
     expected = {
         "/advertising-preferences": ("Advertising Preferences", "Guest and Free accounts", "Advertising availability"),
         "/privacy": ("Privacy Policy", "account-verification", "Brevo"),
-        "/terms": ("Terms of Service", "manual renewal", "acceptable use"),
+        "/terms": ("Terms of Service", "manual request workflow", "acceptable use"),
         "/security-disclaimer": ("Security Disclaimer", "not a guarantee", "low risk score"),
     }
 
