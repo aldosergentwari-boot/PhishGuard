@@ -41,6 +41,33 @@ BRAND_DOMAINS = {
     "steam": {"steampowered.com", "steamcommunity.com"},
     "att": {"att.com", "att.net"},
 } 
+BRAND_OFFICIAL_URLS = {
+    "paypal": "https://www.paypal.com/",
+    "google": "https://www.google.com/",
+    "youtube": "https://www.youtube.com/",
+    "microsoft": "https://www.microsoft.com/",
+    "apple": "https://www.apple.com/",
+    "amazon": "https://www.amazon.com/",
+    "facebook": "https://www.facebook.com/",
+    "instagram": "https://www.instagram.com/",
+    "whatsapp": "https://www.whatsapp.com/",
+    "netflix": "https://www.netflix.com/",
+    "linkedin": "https://www.linkedin.com/",
+    "dropbox": "https://www.dropbox.com/",
+    "dhl": "https://www.dhl.com/",
+    "fedex": "https://www.fedex.com/",
+    "ebay": "https://www.ebay.com/",
+    "yahoo": "https://www.yahoo.com/",
+    "binance": "https://www.binance.com/",
+    "coinbase": "https://www.coinbase.com/",
+    "irembo": "https://irembo.gov.rw/",
+    "rra": "https://www.rra.gov.rw/",
+    "mtn": "https://www.mtn.com/",
+    "airtel": "https://www.airtel.com/",
+    "steam": "https://store.steampowered.com/",
+    "att": "https://www.att.com/",
+}
+
 BRAND_ACTION_WORDS = (
     "login", "signin", "verify", "verification", "secure", "account",
     "password", "update", "confirm", "recover", "wallet", "support",
@@ -189,6 +216,7 @@ class LocalIntelligenceService:
                 return {
                     "brand": brand,
                     "domain": registered,
+                    "official_url": BRAND_OFFICIAL_URLS.get(brand),
                     "reason": (
                         "Brand name used as a subdomain on an unrelated domain."
                         if exact_brand_subdomain
