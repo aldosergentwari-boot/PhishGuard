@@ -91,8 +91,9 @@ def _request_head(parsed, port: int, timeout: float):
     except ValueError:
         ip_address = None
     host_header = f"[{wire_hostname}]" if ip_address and ip_address.version == 6 else wire_hostname
-    if port not in (80, 443):
-        host_header = f"{wire_hostname}:{port}"
+    default_port = 443 if parsed.scheme.lower() == "https" else 80
+    if port != default_port:
+        host_header = f"{host_header}:{port}"
 
     request = (
         f"HEAD {path} HTTP/1.1\r\n"
