@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=22">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=23">
     <!-- AdSense is loaded dynamically only after server approval and CMP consent. -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/cyber-dashboard.css') }}?v=6">
 </head>
@@ -349,6 +349,14 @@
                             <strong id="riskScore">0%</strong>
                             <span>RISK SCORE</span>
                         </div>
+                    </div>
+
+                    <div class="official-site-suggestion" id="officialSiteSuggestion" hidden>
+                        <div class="official-site-copy">
+                            <strong>Use the verified official website instead</strong>
+                            <p>PhishGuard detected a possible brand impersonation. Do not continue to the suspicious link. Check the website address before entering any information.</p>
+                        </div>
+                        <a id="officialSiteLink" class="official-site-link" href="#" target="_blank" rel="noopener noreferrer">Visit official website</a>
                     </div>
 
                     <div class="result-metrics">
@@ -714,6 +722,6 @@
 
 <div class="toast-container" id="toastContainer"></div>
 
-<script src="{{ url_for('static', filename='js/script.js') }}?v=22"></script>
+<script src="{{ url_for('static', filename='js/script.js') }}?v=2"></script>
 </body>
 </html>
