@@ -271,6 +271,8 @@ def test_phishguard_staging_site_is_classified_as_legitimate(client):
     assert result["final_prediction"] == "LEGITIMATE"
     assert result["risk_score"] == 0
     assert "Trusted domain (local allowlist)" in result["decision_sources"]
+    assert result["ml_confidence_applicable"] is False
+    assert not any("Suspicious URL character patterns" in item for item in result["indicators"])
 
 
 def test_other_onrender_apps_are_not_automatically_trusted(client):
