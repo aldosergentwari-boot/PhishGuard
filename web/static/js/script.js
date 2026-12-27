@@ -452,18 +452,18 @@ function renderOverviewInsights(records) {
     const counts = days.map(day => {
         const key = day.toDateString();
         return rows.filter(record => {
-            if (!isPhishing(record) && !isSuspicious(record)) return false;
+            const verdict = getPrediction(record);
+            if (!['PHISHING', 'SUSPICIOUS', 'LEGITIMATE'].includes(verdict)) return false;
             const raw = record?.scanned_at ?? record?.created_at;
             const date = raw ? new Date(raw) : null;
             return date && !Number.isNaN(date.getTime()) && date.toDateString() === key;
         }).length;
     });
-    // Scale each day against the signed-in user's actual monthly plan allowance.
-    // A single scan must never make the busiest day look like a full-capacity bar.
-    const planAllowance = Math.max(1, Number(state.scanLimit) || 10);
+    // Scale each day relative to the busiest day in this seven-day window.
+    const busiestDay = Math.max(0, ...counts);
     trend.innerHTML = days.map((day, index) => {
-        const height = Math.min(100, (counts[index] / planAllowance) * 100);
-        return '<div class="cyber-trend-column" title="' + counts[index] + ' threat(s) detected">' +
+        const height = busiestDay ? (counts[index] / busiestDay) * 100 : 0;
+        return '<div class="cyber-trend-column" title="' + counts[index] + ' scan(s) · all verdicts">' +
             '<div class="cyber-trend-value">' + counts[index] + '</div>' +
             '<div class="cyber-trend-track"><span style="height:' + height + '%"></span></div>' +
             '<small>' + day.toLocaleDateString(undefined, {weekday: 'short'}) + '</small></div>';
