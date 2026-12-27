@@ -463,26 +463,8 @@ function renderOverviewInsights(records) {
         return validDates.filter(date => date.toDateString() === key).length;
     });
 
-    // Summary metrics use a rolling seven-day window. The average is the
-    // latest seven-day total divided by seven, even while the current week is in progress.
+    // Total scans recorded in the rolling seven-day chart window.
     const sevenDayTotal = counts.reduce((sum, count) => sum + count, 0);
-    const peakIndex = counts.indexOf(Math.max(...counts));
-    const peakDay = sevenDayTotal ? days[peakIndex].toLocaleDateString(undefined, {weekday: 'short'}) : '—';
-    const weeklyAverage = sevenDayTotal / 7;
-    const previousWindowStart = new Date(today);
-    previousWindowStart.setHours(0, 0, 0, 0);
-    previousWindowStart.setDate(previousWindowStart.getDate() - 13);
-    const previousWindowEnd = new Date(today);
-    previousWindowEnd.setHours(23, 59, 59, 999);
-    previousWindowEnd.setDate(previousWindowEnd.getDate() - 7);
-    const previousSevenDayTotal = validDates.filter(date =>
-        date >= previousWindowStart && date <= previousWindowEnd
-    ).length;
-    const trendLabel = sevenDayTotal > previousSevenDayTotal ? 'Increasing' :
-        sevenDayTotal < previousSevenDayTotal ? 'Decreasing' : 'Stable';
-    const trendClass = sevenDayTotal > previousSevenDayTotal ? 'up' :
-        sevenDayTotal < previousSevenDayTotal ? 'down' : 'stable';
-    const trendSymbol = trendClass === 'up' ? '↑' : trendClass === 'down' ? '↓' : '→';
 
     // Keep the seven original columns; clip the smooth wave fill to each bar.
     const maxCount = Math.max(1, ...counts);
@@ -508,11 +490,8 @@ function renderOverviewInsights(records) {
         '<defs><linearGradient id="scanWaveFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#24c9f4" stop-opacity=".92"/><stop offset="48%" stop-color="#278fe9" stop-opacity=".72"/><stop offset="100%" stop-color="#514bd8" stop-opacity=".42"/></linearGradient><linearGradient id="scanWaveLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#35d8ed"/><stop offset="55%" stop-color="#259df0"/><stop offset="100%" stop-color="#655cf0"/></linearGradient><clipPath id="scanWaveBars">'+clips+'</clipPath></defs>'+
         bars+'<path d="'+area+'" class="cyber-wave-fill" clip-path="url(#scanWaveBars)"/>'+
         '<path d="'+wave+'" class="cyber-wave-line"/></svg>'+
-        '<div class="cyber-scan-summary" aria-label="Scan analysis summary">'+
+        '<div class="cyber-scan-summary" aria-label="Total scans in the last seven days">'+
         '<div class="cyber-scan-metric"><span>Total Scans</span><strong>'+sevenDayTotal.toLocaleString()+'</strong><small>Last 7 days</small></div>'+
-        '<div class="cyber-scan-metric"><span>Peak Day</span><strong>'+escapeHtml(peakDay)+'</strong><small>Highest activity</small></div>'+
-        '<div class="cyber-scan-metric"><span>Weekly Average</span><strong>'+weeklyAverage.toFixed(1)+'</strong><small>Rolling 7-day average</small></div>'+
-        '<div class="cyber-scan-metric"><span>Trend</span><strong class="cyber-trend-'+trendClass+'">'+trendSymbol+' '+trendLabel+'</strong><small>vs previous 7 days</small></div>'+
         '</div>';
 }
 
