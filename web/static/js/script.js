@@ -382,6 +382,25 @@ async function getOverviewData() {
     return { records, chartRecords, analysisRecords, total, phishing, suspicious, legitimate };
 }
 
+
+function startMonthEndCountdown(elementId) {
+    const element = document.getElementById(elementId);
+    if (!element) return;
+    const update = () => {
+        const now = new Date();
+        const nextMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+        const remainingMs = nextMonth.getTime() - now.getTime();
+        const days = Math.max(0, Math.ceil(remainingMs / 86400000));
+        const value = element.querySelector("strong");
+        const detail = element.querySelector("small");
+        if (value) value.textContent = String(days);
+        if (detail) detail.textContent = days === 1 ? "DAY LEFT THIS MONTH" : "DAYS LEFT THIS MONTH";
+        element.setAttribute("aria-label", days + " days until the UTC month ends");
+    };
+    update();
+    window.setInterval(update, 60000);
+}
+
 // Update the four statistic cards
 function updateOverviewCards(data) {
     const elements = {
@@ -2677,6 +2696,7 @@ function handlePaymentReturn() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    startMonthEndCountdown('userMonthCountdown');
     const query = new URLSearchParams(window.location.search);
     const fragment = new URLSearchParams(window.location.hash.slice(1));
     const resetToken = fragment.get('reset_token');
