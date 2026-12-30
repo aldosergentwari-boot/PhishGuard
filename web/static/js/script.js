@@ -484,11 +484,16 @@ function renderOverviewInsights(records, historyRecords = records) {
     if (sampleNode) sampleNode.textContent = scored.length
         ? scored.length + ' scored record' + (scored.length === 1 ? '' : 's') + ' loaded'
         : 'Scan history is empty';
+    // Show the current Monday-to-Sunday calendar week only. Previous
+    // weeks must disappear automatically when the calendar week changes.
     const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const mondayOffset = (today.getDay() + 6) % 7;
+    const weekStart = new Date(today);
+    weekStart.setDate(today.getDate() - mondayOffset);
     const days = Array.from({length: 7}, (_, index) => {
-        const day = new Date(today);
-        day.setHours(0, 0, 0, 0);
-        day.setDate(day.getDate() - (6 - index));
+        const day = new Date(weekStart);
+        day.setDate(weekStart.getDate() + index);
         return day;
     });
     const validDates = rows.map(record => {
