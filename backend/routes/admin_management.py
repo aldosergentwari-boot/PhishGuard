@@ -445,6 +445,9 @@ def management_analytics():
         # Platform analytics must read the retained usage ledger, never the
         # user-deletable scan_history table. Older ledger rows may have no
         # verdict metadata, but they still count toward total activity.
+        # Admin Scan Analysis follows the current Monday-to-Sunday calendar
+        # week. Previous-week activity is intentionally excluded from this chart.
+        week_start = now.date() - timedelta(days=now.date().weekday())
         scan_rows = db.execute(
             """SELECT substr(scanned_at, 1, 10) AS scan_day,
                       COUNT(*) AS total_scans,
@@ -453,8 +456,12 @@ def management_analytics():
                       SUM(CASE WHEN UPPER(COALESCE(prediction,''))='LEGITIMATE' THEN 1 ELSE 0 END) AS legitimate
                FROM scan_usage
                WHERE scanned_at >= ?
+                 AND scanned_at < ?
                GROUP BY substr(scanned_at, 1, 10) ORDER BY scan_day""",
-            ((now - timedelta(days=6)).replace(hour=0, minute=0, second=0, microsecond=0).isoformat(),),
+            (
+                week_start.isoformat() + "T00:00:00",
+                (week_start + timedelta(days=7)).isoformat() + "T00:00:00",
+            ),
         ).fetchall()
     scan_counts = {
         str(row["scan_day"]): {
@@ -466,8 +473,8 @@ def management_analytics():
         for row in scan_rows
     }
     scan_activity_7d = []
-    for offset in range(6, -1, -1):
-        day = (now.date() - timedelta(days=offset)).isoformat()
+    for offset in range(7):
+        day = (week_start + timedelta(days=offset)).isoformat()
         counts = scan_counts.get(day, {
             "phishing": 0, "suspicious": 0, "legitimate": 0, "total_scans": 0
         })
