@@ -9,6 +9,8 @@ async function threatTrend(){
   const d=(await get("/api/admin/management/analytics")).analytics;
   const rows=Array.isArray(d.scan_activity_7d)?d.scan_activity_7d:[];
   const values=rows.map(x=>Number(x.total_scans)||0);
+  const weekTotal=$("adminWeekTotal");
+  if(weekTotal)weekTotal.textContent=values.reduce((sum,value)=>sum+value,0).toLocaleString();
   if(!rows.length){el.innerHTML='<div class="cyber-empty">No scan history is available for this period.</div>';return}
   const busiestDay=Math.max(1,...values),count=rows.length,left=70,step=count===7?93:558/Math.max(1,count-1),baseline=150;
   const points=rows.map((x,index)=>({x:left+index*step,y:baseline-(values[index]/busiestDay*90),value:values[index],day:new Date(x.day+"T00:00:00Z").toLocaleDateString(undefined,{weekday:"short",timeZone:"UTC"})}));
