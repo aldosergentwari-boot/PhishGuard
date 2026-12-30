@@ -3,6 +3,7 @@ import ipaddress
 from backend.services.model_service import get_model_service
 from backend.services.local_intelligence import get_local_intelligence_service
 from backend.services.threat_intelligence import get_threat_intelligence_service
+from backend.services.redirect_resolver import resolve_redirect
 
 
 RULE_THRESHOLD = 50
@@ -103,9 +104,6 @@ class HybridDetectionService:
                        domain age) when the internet is reachable. Without
                        internet the analysis silently falls back to offline.
         """
-        ml_result = self.model_service.predict(url)
-        local_result = self.local_service.analyze(url)
-
         internet = None
         online_used = False
 
@@ -114,15 +112,52 @@ class HybridDetectionService:
             internet = bool(check()) if callable(check) else True
             online_used = internet
 
+        # Resolve known short URLs only when online inspection was requested.
+        # The resolver performs header-only requests and validates every hop
+        # against public IP ranges before connecting.
+        redirect_result = None
+        analysis_url = url
+        initial_local_result = self.local_service.analyze(url)
+        initial_indicators = {
+            item.get("name")
+            for item in initial_local_result.get("indicators", [])
+        }
+        if online_used and "URL shortener" in initial_indicators:
+            redirect_result = resolve_redirect(url)
+            if redirect_result.get("status") in {"resolved", "not_redirect"}:
+                analysis_url = redirect_result.get("final_url") or url
+
+        ml_result = self.model_service.predict(analysis_url)
+        local_result = (
+            initial_local_result
+            if analysis_url == url
+            else self.local_service.analyze(analysis_url)
+        )
+
         if online_used:
             threat_result = self.threat_service.analyze(
-                url,
+                analysis_url,
                 include_keyless=True
             )
         else:
             threat_result = dict(OFFLINE_THREAT_RESULT)
 
+        if redirect_result is not None:
+            threat_result["redirect_resolution"] = redirect_result
+
         ml_is_phishing = ml_result["prediction"] == "PHISHING"
+
+        domain_intelligence = next(
+            (
+                provider for provider in threat_result.get("providers", [])
+                if provider.get("provider") == "DNS and TLS inspection"
+            ),
+            None,
+        )
+        dns_unavailable = bool(
+            domain_intelligence
+            and domain_intelligence.get("dns_status") == "unavailable"
+        )
 
         rule_is_phishing = (
             local_result["rule_risk_score"] >= RULE_THRESHOLD
@@ -139,7 +174,14 @@ class HybridDetectionService:
             and not _on_shared_platform(local_result["domain"])
         )
 
-        if allowlist_match and not (blocklist_match or external_match):
+        trusted_domain_override = (
+            allowlist_match
+            and not (blocklist_match or external_match or brand_match)
+            and local_result["rule_risk_score"] < SUSPICIOUS_RISK_MIN
+        )
+        ml_confidence_applicable = not trusted_domain_override
+
+        if trusted_domain_override:
             ml_is_phishing = False
             rule_is_phishing = False
             brand_match = False
@@ -148,10 +190,7 @@ class HybridDetectionService:
         # Trusted (allowlisted) domains are never treated as "new".
         new_domain = bool(
             threat_result.get("newly_registered")
-            and not (
-                allowlist_match
-                and not (blocklist_match or external_match)
-            )
+            and not trusted_domain_override
         )
 
         final_risk_score = max(
@@ -169,7 +208,7 @@ class HybridDetectionService:
         # A trusted (allowlisted) domain is neutralised BEFORE the label is
         # chosen, so a high ML score can no longer turn it into SUSPICIOUS.
         # Its risk is shown as 0; the raw ML score stays in ml_result.
-        if allowlist_match and not (blocklist_match or external_match):
+        if trusted_domain_override:
             final_risk_score = 0
 
         # Evidence that does not come from the ML model alone.
@@ -185,6 +224,16 @@ class HybridDetectionService:
             or external_match
             or brand_match
             or local_result["rule_risk_score"] >= RULE_THRESHOLD
+        )
+
+        # DNS failure is not proof of phishing, but it cannot validate a URL.
+        # If meaningful ML risk is also present, require manual verification.
+        dns_unavailable_review = (
+            dns_unavailable
+            and not trusted_domain_override
+            and not strong_evidence
+            and not ml_is_phishing
+            and ml_result["risk_score"] >= 15
         )
 
         # A shortener hides its destination and a private IP is not an
@@ -228,6 +277,7 @@ class HybridDetectionService:
             or rule_is_phishing
             or brand_match
             or new_domain
+            or dns_unavailable_review
             or final_risk_score >= SUSPICIOUS_RISK_MIN
         ):
             final_prediction = "SUSPICIOUS"
@@ -264,6 +314,14 @@ class HybridDetectionService:
                 "Domain age check (newly registered domain)"
             )
 
+        if dns_unavailable:
+            decision_sources.append(
+                "DNS lookup unavailable; domain ownership and destination could not be verified"
+            )
+
+        if redirect_result and redirect_result.get("status") == "resolved":
+            decision_sources.append("Safe redirect destination inspection")
+
         if blocklist_match:
             decision_sources.append("Local blocklist")
 
@@ -274,8 +332,23 @@ class HybridDetectionService:
                 if provider.get("match")
             )
 
-        if allowlist_match and not (blocklist_match or external_match):
+        if trusted_domain_override:
             decision_sources.append("Trusted domain (local allowlist)")
+
+        domain_intelligence = next(
+            (
+                provider for provider in threat_result.get("providers", [])
+                if provider.get("provider") == "DNS and TLS inspection"
+            ),
+            None,
+        )
+        domain_indicators = []
+        if domain_intelligence:
+            if domain_intelligence.get("dns_status") == "ok":
+                domain_indicators.append("DNS records successfully resolved")
+            if domain_intelligence.get("tls_status") == "valid":
+                domain_indicators.append("HTTPS certificate successfully validated")
+            domain_indicators.extend(domain_intelligence.get("signals", []))
 
         if not decision_sources:
             decision_sources.append(
@@ -295,10 +368,17 @@ class HybridDetectionService:
                 "or enter sensitive information."
             )
         elif final_prediction == "SUSPICIOUS":
-            message = (
-                "This URL has suspicious indicators. Verify the website "
-                "carefully before proceeding."
-            )
+            if dns_unavailable_review:
+                message = (
+                    "The domain could not be verified through DNS and the URL "
+                    "has additional risk signals. Treat it as suspicious until "
+                    "you verify it through an official source."
+                )
+            else:
+                message = (
+                    "This URL has suspicious indicators. Verify the website "
+                    "carefully before proceeding."
+                )
         else:
             message = (
                 "No threat was found by the enabled checks. "
@@ -310,11 +390,15 @@ class HybridDetectionService:
             "final_prediction": final_prediction,
             "final_risk_score": round(min(final_risk_score, 100), 2),
             "ml_result": ml_result,
+            "ml_confidence_applicable": ml_confidence_applicable,
             "local_intelligence": local_result,
             "threat_intelligence": threat_result,
+            "redirect_analysis": redirect_result,
+            "domain_intelligence": domain_intelligence,
+            "analyzed_url": analysis_url,
             "decision_sources": decision_sources,
             "indicators": (
-                list(ml_result.get("indicators", []))
+                (list(ml_result.get("indicators", [])) if ml_confidence_applicable else [])
                 + [
                     item.get("name", str(item))
                     for item in local_result.get("indicators", [])
@@ -330,6 +414,12 @@ class HybridDetectionService:
                     ]
                     if new_domain else []
                 )
+                + (
+                    ["Short URL destination safely inspected"]
+                    if redirect_result and redirect_result.get("status") == "resolved"
+                    else []
+                )
+                + domain_indicators
             ),
             "detection_mode": detection_mode,
             "internet_required": False,

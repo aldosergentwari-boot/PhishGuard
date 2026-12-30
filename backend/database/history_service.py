@@ -2,10 +2,11 @@
 import sqlite3
 import json
 
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from contextlib import contextmanager
 
 from backend.config import DATABASE_DIR, DATABASE_PATH
+from backend.database.connection import connect
 
 
 class HistoryService:
@@ -16,9 +17,7 @@ class HistoryService:
 
     @contextmanager
     def get_connection(self):
-        connection = sqlite3.connect(DATABASE_PATH, timeout=10)
-        connection.row_factory = sqlite3.Row
-
+        connection = connect(DATABASE_PATH)
         try:
             yield connection
             connection.commit()
@@ -40,6 +39,7 @@ class HistoryService:
                     prediction TEXT NOT NULL,
                     risk_score REAL NOT NULL,
                     confidence REAL,
+                    ml_confidence_applicable INTEGER NOT NULL DEFAULT 1,
                     detection_mode TEXT,
                     decision_sources TEXT,
                     indicators TEXT,
@@ -61,6 +61,12 @@ class HistoryService:
                     ADD COLUMN owner_id TEXT
                 """)
 
+            if "ml_confidence_applicable" not in columns:
+                connection.execute("""
+                    ALTER TABLE scan_history
+                    ADD COLUMN ml_confidence_applicable INTEGER NOT NULL DEFAULT 1
+                """)
+
             connection.execute("""
                 CREATE INDEX IF NOT EXISTS
                 idx_scan_history_owner
@@ -79,6 +85,57 @@ class HistoryService:
                 ON scan_history(prediction)
             """)
 
+            # Keep quota accounting after users delete their visible history.
+            connection.execute("""
+                CREATE TABLE IF NOT EXISTS scan_usage (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    owner_id TEXT NOT NULL,
+                    scanned_at TEXT NOT NULL,
+                    history_scan_id INTEGER UNIQUE,
+                    prediction TEXT,
+                    risk_score REAL
+                )
+            """)
+
+            usage_columns = {
+                row["name"]
+                for row in connection.execute(
+                    "PRAGMA table_info(scan_usage)"
+                ).fetchall()
+            }
+            if "prediction" not in usage_columns:
+                connection.execute("ALTER TABLE scan_usage ADD COLUMN prediction TEXT")
+            if "risk_score" not in usage_columns:
+                connection.execute("ALTER TABLE scan_usage ADD COLUMN risk_score REAL")
+
+            connection.execute("""
+                CREATE INDEX IF NOT EXISTS idx_scan_usage_owner_time
+                ON scan_usage(owner_id, scanned_at)
+            """)
+            connection.execute("""
+                INSERT OR IGNORE INTO scan_usage(
+                    owner_id, scanned_at, history_scan_id, prediction, risk_score
+                )
+                SELECT owner_id, scanned_at, id, prediction, risk_score
+                FROM scan_history
+                WHERE owner_id IS NOT NULL
+            """)
+            # Backfill analytics for usage rows created by earlier versions.
+            connection.execute("""
+                UPDATE scan_usage
+                SET
+                    prediction = (
+                        SELECT prediction FROM scan_history
+                        WHERE scan_history.id = scan_usage.history_scan_id
+                    ),
+                    risk_score = (
+                        SELECT risk_score FROM scan_history
+                        WHERE scan_history.id = scan_usage.history_scan_id
+                    )
+                WHERE history_scan_id IS NOT NULL
+                  AND (prediction IS NULL OR risk_score IS NULL)
+            """)
+
     def save_scan(self, result, owner_id):
         if not owner_id:
             raise ValueError("A valid scan owner is required.")
@@ -86,8 +143,9 @@ class HistoryService:
         ml_result = result.get("ml_result", {})
         local_result = result.get("local_intelligence", {})
 
+        confidence_applicable = bool(result.get("ml_confidence_applicable", True))
         indicators = {
-            "machine_learning": ml_result.get("indicators", []),
+            "machine_learning": ml_result.get("indicators", []) if confidence_applicable else [],
             "local_rules": local_result.get("indicators", [])
         }
 
@@ -102,26 +160,41 @@ class HistoryService:
                     prediction,
                     risk_score,
                     confidence,
+                    ml_confidence_applicable,
                     detection_mode,
                     decision_sources,
                     indicators,
                     scanned_at
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
                 owner_id,
                 result.get("url"),
                 local_result.get("domain"),
                 result.get("final_prediction"),
                 result.get("final_risk_score", 0),
-                ml_result.get("confidence"),
-                result.get("detection_mode", "OFFLINE"),
+                ml_result.get("confidence") if confidence_applicable else None,
+                int(confidence_applicable),
+                result.get("detection_mode") or "ONLINE",
                 json.dumps(result.get("decision_sources", [])),
                 json.dumps(indicators),
                 scanned_at
             ))
 
-            return cursor.lastrowid
+            scan_id = cursor.lastrowid
+            connection.execute("""
+                INSERT INTO scan_usage(
+                    owner_id, scanned_at, history_scan_id, prediction, risk_score
+                )
+                VALUES (?, ?, ?, ?, ?)
+            """, (
+                owner_id,
+                scanned_at,
+                scan_id,
+                result.get("final_prediction"),
+                result.get("final_risk_score", 0),
+            ))
+            return scan_id
 
     @staticmethod
     def serialize_scan(row):
@@ -133,6 +206,9 @@ class HistoryService:
 
         scan["indicators"] = json.loads(
             scan.get("indicators") or "{}"
+        )
+        scan["ml_confidence_applicable"] = bool(
+            scan.get("ml_confidence_applicable", 1)
         )
 
         return scan
@@ -183,7 +259,8 @@ class HistoryService:
         limit=20,
         offset=0,
         search="",
-        filter_by="all"
+        filter_by="all",
+        max_records=None
     ):
         if not owner_id:
             raise ValueError("A valid history owner is required.")
@@ -195,6 +272,10 @@ class HistoryService:
 
         where_clause = f"owner_id = ? AND ({filters})"
         parameters = [owner_id, *filter_parameters]
+        if max_records is not None:
+            max_records = max(1, int(max_records))
+            where_clause = f"owner_id = ? AND id IN (SELECT id FROM scan_history WHERE owner_id = ? ORDER BY id DESC LIMIT ?) AND ({filters})"
+            parameters = [owner_id, owner_id, max_records, *filter_parameters]
 
         with self.get_connection() as connection:
 
@@ -212,7 +293,7 @@ class HistoryService:
                 WHERE {where_clause}
             """, parameters).fetchone()[0]
 
-            summary_row = connection.execute("""
+            summary_query = """
                 SELECT
                     COUNT(*) AS total,
                     COALESCE(SUM(CASE WHEN UPPER(prediction) = 'PHISHING'
@@ -223,7 +304,17 @@ class HistoryService:
                         THEN 1 ELSE 0 END), 0) AS legitimate
                 FROM scan_history
                 WHERE owner_id = ?
-            """, (owner_id,)).fetchone()
+            """
+            summary_parameters = (owner_id,)
+            if max_records is not None:
+                summary_query = summary_query.replace(
+                    "WHERE owner_id = ?",
+                    "WHERE owner_id = ? AND id IN (SELECT id FROM scan_history WHERE owner_id = ? ORDER BY id DESC LIMIT ?)"
+                )
+                summary_parameters = (owner_id, owner_id, max_records)
+            summary_row = connection.execute(
+                summary_query, summary_parameters
+            ).fetchone()
 
             return {
                 "total": total,
@@ -243,18 +334,47 @@ class HistoryService:
                 ]
             }
 
-    def get_scan(self, scan_id, owner_id):
+    def get_scan(self, scan_id, owner_id, max_records=None):
         with self.get_connection() as connection:
-            row = connection.execute("""
-                SELECT *
-                FROM scan_history
-                WHERE id = ? AND owner_id = ?
-            """, (scan_id, owner_id)).fetchone()
+            if max_records is None:
+                row = connection.execute("""
+                    SELECT *
+                    FROM scan_history
+                    WHERE id = ? AND owner_id = ?
+                """, (scan_id, owner_id)).fetchone()
+            else:
+                row = connection.execute("""
+                    SELECT *
+                    FROM scan_history
+                    WHERE id = ? AND owner_id = ?
+                      AND id IN (
+                          SELECT id FROM scan_history
+                          WHERE owner_id = ? ORDER BY id DESC LIMIT ?
+                      )
+                """, (scan_id, owner_id, owner_id, max(1, int(max_records)))).fetchone()
 
             if row is None:
                 return None
 
             return self.serialize_scan(row)
+
+    def get_scan_analysis(self, owner_id, days=7):
+        """Return analytics events retained independently of visible history."""
+        if not owner_id:
+            raise ValueError("A valid analytics owner is required.")
+
+        days = max(1, min(int(days), 90))
+        cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
+
+        with self.get_connection() as connection:
+            rows = connection.execute("""
+                SELECT scanned_at, prediction, risk_score
+                FROM scan_usage
+                WHERE owner_id = ? AND scanned_at >= ?
+                ORDER BY scanned_at DESC
+            """, (owner_id, cutoff)).fetchall()
+
+        return [dict(row) for row in rows]
 
     def delete_scan(self, scan_id, owner_id):
         with self.get_connection() as connection:

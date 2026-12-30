@@ -54,6 +54,7 @@ def test_save_scan(history_service, sample_result):
     assert scan["url"] == sample_result["url"]
     assert scan["prediction"] == "LEGITIMATE"
     assert scan["risk_score"] == 12.5
+    assert scan["ml_confidence_applicable"] is True
 
 
 def test_save_scan_requires_owner(history_service, sample_result):
@@ -91,6 +92,22 @@ def test_delete_scan(history_service, sample_result):
 
     assert history_service.delete_scan(scan_id, OWNER) is True
     assert history_service.get_scan(scan_id, OWNER) is None
+    analysis = history_service.get_scan_analysis(OWNER)
+    assert len(analysis) == 1
+    assert analysis[0]["prediction"] == "LEGITIMATE"
+    assert analysis[0]["risk_score"] == 12.5
+
+
+def test_clear_history_does_not_clear_scan_analysis(history_service, sample_result):
+    history_service.save_scan(make_result(sample_result, "PHISHING", 1), OWNER)
+    history_service.save_scan(make_result(sample_result, "SUSPICIOUS", 2), OWNER)
+
+    assert history_service.clear_history(OWNER) == 2
+    assert history_service.get_history(OWNER)["total"] == 0
+
+    analysis = history_service.get_scan_analysis(OWNER)
+    assert len(analysis) == 2
+    assert {row["prediction"] for row in analysis} == {"PHISHING", "SUSPICIOUS"}
 
 
 def test_clear_history(history_service, sample_result):
@@ -148,3 +165,16 @@ def test_history_filters(history_service, sample_result, filter_name, expected):
     )
 
     assert result["total"] == expected
+
+
+def test_trusted_domain_scan_does_not_store_overridden_ml_confidence(history_service, sample_result):
+    result = sample_result.copy()
+    result["ml_confidence_applicable"] = False
+    result["ml_result"] = {"confidence": 50.03, "indicators": ["Suspicious URL character patterns detected by the ML model"]}
+
+    scan_id = history_service.save_scan(result, OWNER)
+    scan = history_service.get_scan(scan_id, OWNER)
+
+    assert scan["ml_confidence_applicable"] is False
+    assert scan["confidence"] is None
+    assert scan["indicators"]["machine_learning"] == []
