@@ -15,7 +15,7 @@ except ImportError:
 
 BRAND_DOMAINS = {
     "paypal": {"paypal.com"},
-    "google": {"google.com"},
+    "google": {"google.com", "googleusercontent.com", "googleapis.com"},
     "youtube": {"youtube.com"},
     "microsoft": {
         "microsoft.com", "live.com", "office.com",

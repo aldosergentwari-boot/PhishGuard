@@ -1,11 +1,10 @@
 
 from pathlib import Path
 import json
-from urllib.parse import urlparse
-
 import pandas as pd
-import tldextract
 from sklearn.model_selection import StratifiedGroupKFold
+
+from ml.training.domain_utils import get_domain_group
 
 
 # ==========================================
@@ -30,49 +29,6 @@ N_SPLITS = 5
 
 # Offline extraction: does not download a suffix list.
 extract_domain = tldextract.TLDExtract(suffix_list_urls=())
-
-
-# ==========================================
-# 3. EXTRACT DOMAIN GROUPS
-# ==========================================
-
-def get_domain_group(url):
-    """
-    Extract the registered domain from a URL.
-    URLs belonging to the same registered domain
-    will remain in the same dataset split.
-    """
-
-    url = str(url).strip()
-
-    if not url:
-        return "unknown"
-
-    try:
-        parsed = urlparse(
-            url if "://" in url else "//" + url
-        )
-
-        hostname = parsed.hostname
-
-        if not hostname:
-            return url.lower()
-
-        hostname = hostname.lower().strip(".")
-
-        # Extract registered domain.
-        extracted = extract_domain(hostname)
-
-        registered_domain = extracted.top_domain_under_public_suffix
-
-        if registered_domain:
-            return registered_domain.lower()
-
-        # Fallback for IP addresses or unknown suffixes.
-        return hostname
-
-    except Exception:
-        return url.lower()
 
 
 # ==========================================
