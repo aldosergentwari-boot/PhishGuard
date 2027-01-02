@@ -80,6 +80,8 @@ def protect_auth_mutations():
     ) or (
         request.method == "POST" and request.path.startswith("/api/billing/requests/") and request.path.endswith("/send-email")
     ) or (
+        request.method == "DELETE" and request.path.startswith("/api/developer/keys/")
+    ) or (
         request.method == "POST" and request.path.startswith("/api/account/notifications/")
         and (request.path.endswith("/read") or request.path == "/api/account/notifications/read-all")
     ):
