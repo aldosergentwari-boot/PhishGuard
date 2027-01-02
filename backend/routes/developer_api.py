@@ -14,7 +14,6 @@ from backend.routes.prediction import (
 from backend.services.hybrid_service import get_hybrid_service
 from backend.database.history_service import get_history_service
 from backend.services.plan_service import can_scan, get_account_plan
-from backend.services.user_identity import get_current_user_id
 
 developer_api_bp = Blueprint("developer_api", __name__)
 
@@ -24,7 +23,8 @@ def _account_id():
     if not isinstance(user_id, int) or user_id < 1:
         return None
     user = auth_service.get_user(user_id)
-    if not user or not user.get("is_active") or not user.get("email_verified"):
+    # auth_service.get_user() only returns active accounts; require verified email here.
+    if not user or not user.get("email_verified"):
         return None
     return user_id
 
