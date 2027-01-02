@@ -17,6 +17,8 @@ from flask import (
 
 from backend.routes.prediction import prediction_bp
 from backend.routes.advanced_security import advanced_security_bp
+from backend.routes.developer_api import developer_api_bp
+from backend.services.developer_api import initialize_developer_api
 from backend.routes.history import history_bp
 from backend.routes.auth import auth_bp
 from backend.routes.billing import billing_bp
@@ -211,6 +213,7 @@ def create_app():
 
     app.register_blueprint(prediction_bp)
     app.register_blueprint(advanced_security_bp)
+    app.register_blueprint(developer_api_bp)
     app.register_blueprint(history_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(billing_bp)
@@ -218,6 +221,7 @@ def create_app():
     app.register_blueprint(admin_bp)
     app.register_blueprint(admin_management_bp)
     auth_service.initialize()
+    initialize_developer_api()
     initialize_ledger()
 
     def maintenance_enabled():
