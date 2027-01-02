@@ -12,7 +12,7 @@ from backend.routes.prediction import (
     _rate_limit_response, _scan_rate_limit_exceeded, parse_mode, validate_url,
 )
 from backend.services.hybrid_service import get_hybrid_service
-from backend.services.history_service import get_history_service
+from backend.database.history_service import get_history_service
 from backend.services.plan_service import can_scan, get_account_plan
 from backend.services.user_identity import get_current_user_id
 
