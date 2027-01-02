@@ -289,7 +289,10 @@ class HybridDetectionService:
         if final_prediction == "PHISHING":
             final_risk_score = max(final_risk_score, PHISHING_RISK_MIN)
         elif final_prediction == "SUSPICIOUS":
-            final_risk_score = min(final_risk_score, SUSPICIOUS_RISK_MAX)
+            final_risk_score = min(
+                max(final_risk_score, SUSPICIOUS_RISK_MIN),
+                SUSPICIOUS_RISK_MAX,
+            )
 
         decision_sources = []
 
