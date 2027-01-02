@@ -1,49 +1,57 @@
-# Phases 2–3: Advanced Security Implementation
+# Phases 2–3: Advanced Security Delivery
 
-## Delivery approach
+## Delivery status
 
-Phases 2 and 3 are being delivered together on the `feat/phase2-phase3-advanced-security` branch. They remain separated into capability groups and will be tested independently. No experimental feature is enabled in production merely because it exists on this branch.
+The combined Phase 2/3 implementation is on `feat/phase2-phase3-advanced-security`. It is isolated from production and must pass CI and review before merge or deployment.
 
-## Existing capabilities found in the repository
+## Phase 2 — threat intelligence foundations and hardening
 
-The initial repository audit found substantial Phase 2 foundations already present:
+The repository already contains and integrates the following layers:
 
-- `backend/services/domain_intelligence.py`: DNS resolution and HTTPS certificate metadata inspection, with public-IP checks.
-- `backend/services/threat_intelligence.py`: RDAP domain-age checks, DNS/TLS signals, optional Google Web Risk, authorized Google Safe Browsing and URLhaus integrations, and an explicitly authorized/licensed OpenPhish feed path.
-- `backend/services/redirect_resolver.py`: bounded, header-only redirect inspection with public-IP validation intended to prevent SSRF and DNS-rebinding.
-- `backend/services/local_intelligence.py`: local domain/URL heuristics, allow/block lists, and brand-impersonation signals.
-- `backend/services/hybrid_service.py`: combines model, local, redirect, and online threat-intelligence findings.
+- DNS resolution and HTTPS certificate metadata inspection in `backend/services/domain_intelligence.py`.
+- RDAP domain-age signals and optional external reputation sources in `backend/services/threat_intelligence.py`.
+- Bounded header-only redirect inspection in `backend/services/redirect_resolver.py`. Redirect targets are checked against public IP resolution and are not followed by a browser.
+- Local allow/block lists, URL heuristics and brand impersonation in `backend/services/local_intelligence.py`.
+- Evidence fusion in `backend/services/hybrid_service.py`.
 
-These are existing foundations, not a claim that every provider is configured or every real-world threat is detected. Provider authorization, credentials, availability, and coverage vary.
+External providers remain conditional on valid credentials, authorization and configuration. An unavailable provider must not be described as a clean reputation verdict. Existing tests cover threat provider behavior, redirect safety and domain intelligence.
 
-## Phase 2 — hardening and integration gaps
+## Phase 3 — available analysis features
 
-1. Audit the existing threat-intelligence and redirect paths for consistency, timeouts, cache behavior, provider failures, and safe degradation.
-2. Add or strengthen tests for mixed public/private DNS answers, redirect loops, malformed Location headers, unavailable providers, and stale intelligence.
-3. Make evidence provenance explicit in scan results so a provider match, DNS/TLS observation, redirect signal, and heuristic are distinguishable.
-4. Ensure unavailable intelligence is never silently represented as a clean reputation result.
-5. Keep external providers disabled unless their credentials and commercial-use authorization are configured.
+### Email phishing analysis
 
-## Phase 3 — new analysis capabilities
+- API: `POST /api/security/email/analyze`
+- JSON body: `{"message":"<raw RFC 5322 email text>" }`
+- Checks sender/Reply-To domain mismatch, SPF/DKIM/DMARC failures when authentication results are included, urgency language, and URL characteristics.
+- It parses supplied content only. It does not open links, fetch remote content or execute HTML.
+- Returns a heuristic verdict, risk score, evidence signals, link findings and limitations.
 
-1. Email phishing analysis: parse uploaded or pasted message content safely; inspect sender/reply-to mismatch, authentication results when present, suspicious links, urgency and impersonation signals. Do not fetch linked content automatically.
-2. QR-code URL analysis: decode QR images in a bounded, isolated processing path; pass decoded URLs through the existing URL validation and detection pipeline. Never open decoded destinations.
-3. Visual phishing analysis: design a separate opt-in image-analysis path for screenshots; extract visible brand/domain mismatch signals without treating OCR or visual similarity as proof on its own.
-4. Provide clear findings, limitations, and safe next steps in the UI and API.
+### QR-code phishing analysis
 
-## Security requirements
+- API: `POST /api/security/qr/analyze`
+- Multipart field: `image`
+- Accepts image bytes that decode as PNG, JPEG or WebP, with a 2 MB byte limit and 12-megapixel decoded-image limit.
+- Decodes the QR payload and validates/analyzes supported web URLs through the existing hybrid URL detection pipeline.
+- Never opens the decoded destination. Non-URL QR payloads are returned as suspicious/unsupported content, not as safe.
+- UI controls are available on the URL Scanner page.
 
-- No automatic browsing, script execution, credential submission, or page-body download as part of QR/email analysis.
-- Validate file type using content, enforce strict byte and pixel limits, and reject malformed or oversized uploads.
-- Treat email text, headers, QR payloads, OCR output, and remote provider responses as untrusted data.
-- Keep SSRF protections on every network-capable path; user-provided URLs must not reach loopback, private, link-local, or cloud metadata addresses.
-- Keep secrets in environment configuration, never in source control.
-- Add tests before enabling new routes in the production UI.
+## Visual phishing analysis — deliberately deferred
 
-## Completion criteria
+Screenshot-based brand/logo similarity and OCR-assisted visual phishing detection are not claimed as implemented. The repository currently has no vetted OCR/vision provider, model artifact, provider credentials, privacy contract or calibrated validation dataset for this feature. Adding a placeholder that labels screenshots as safe or phishing would create misleading security results. This feature needs a separately selected provider or self-hosted model, explicit image-retention/privacy controls, and a labeled benchmark before it can be enabled.
 
-- Existing Phase 2 services have explicit regression coverage and safe failure semantics.
-- Email and QR analysis have documented request/response contracts, validation, unit tests, and API integration.
-- Visual analysis is either implemented with a vetted local/remote provider and privacy controls, or explicitly deferred with a documented reason rather than simulated.
-- Full test suite and JavaScript syntax checks pass.
-- No production model replacement or deployment occurs without a separate verification step.
+## Security boundaries
+
+- Email and QR endpoints use the existing per-IP and per-identity scan rate limiter.
+- Upload bytes and decoded pixel dimensions are bounded.
+- Email content, QR payloads and provider responses are untrusted input.
+- No email/QR link is opened automatically.
+- Existing SSRF protections remain in force for network-capable redirect and intelligence services.
+- Secrets must remain in environment configuration, never in source control.
+
+## Release checklist
+
+- [ ] Latest GitHub Actions run passes all Python tests and JavaScript syntax checks.
+- [ ] Review API behavior and rate limits.
+- [ ] Verify OpenCV installation on the Render build image.
+- [ ] Add visual analysis only after provider/model and privacy controls are selected.
+- [ ] Merge and deploy only after review; this branch does not auto-promote the experimental Phase 1 model.
