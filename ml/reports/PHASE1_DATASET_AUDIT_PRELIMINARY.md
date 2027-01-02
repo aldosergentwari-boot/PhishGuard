@@ -2,7 +2,7 @@
 
 **Source:** `ml/dataset/urls.csv` on `feat/monetization-foundation`  
 **Audit date:** 2027-01-02  
-**Status:** Preliminary static inspection; the reproducible audit script in this branch must still be run in CI or locally to produce the canonical JSON report.
+**Status:** Preliminary static inspection. A reproducible CI workflow now runs the read-only audit, trains a separate candidate, and compares it with the production baseline on identical held-out test rows. Final numeric results are published as workflow artifacts; no model is promoted automatically.
 
 ## Dataset composition
 
@@ -40,7 +40,9 @@ This is a major dataset shortcut risk. A model trained on complete URL strings c
 3. Preserve domain/time separation when creating train, validation, and test partitions.
 4. Compare hostname-only baseline and full-URL candidate on identical held-out examples.
 5. Review false positives and false negatives by URL structure, hosting provider, domain age, and brand impersonation patterns.
-6. Obtain a temporal or independent external benchmark before deployment.
+6. Require the candidate to improve recall/F2 without exceeding the false-positive ceiling on the same test rows; do not rely on validation-only results.
+7. Confirm all regression tests pass and review the candidate artifact before any production rollout.
+8. Obtain a temporal or independent external benchmark before deployment.
 
 ## Reproducible commands
 
