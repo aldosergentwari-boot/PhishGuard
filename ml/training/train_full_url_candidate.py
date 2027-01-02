@@ -29,7 +29,7 @@ from sklearn.preprocessing import StandardScaler
 
 from ml.features.extract_features import normalize_url
 from ml.features.url_model_features import NumericURLFeatures
-from ml.training.prepare_data import get_domain_group
+from ml.training.domain_utils import get_domain_group
 
 BASE = Path(__file__).resolve().parents[2]
 SPLITS = BASE / "ml" / "dataset" / "splits"
@@ -52,7 +52,7 @@ def build_candidate() -> Pipeline:
     ])
     classifier = SGDClassifier(
         loss="log_loss", alpha=5e-5, max_iter=50, tol=1e-4,
-        random_state=RANDOM_STATE, early_stopping=True,
+        random_state=RANDOM_STATE, early_stopping=False,
         validation_fraction=0.1, n_iter_no_change=5, n_jobs=-1,
     )
     return Pipeline([("features", union), ("classifier", classifier)])
