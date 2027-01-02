@@ -101,3 +101,27 @@ def test_versioned_scan_uses_account_scope_and_existing_detection_pipeline(clien
     assert response.status_code == 200
     assert response.get_json()["data"]["scan_id"] == 91
     assert saved["owner_id"] == "account:42"
+
+
+def test_account_key_management_requires_email_verification(client, monkeypatch):
+    import backend.routes.developer_api as route
+    with client.session_transaction() as state:
+        state["account_id"] = 42
+    monkeypatch.setattr(route.auth_service, "get_user", lambda user_id: {
+        "id": user_id, "email_verified": False
+    })
+    assert route._account_id() is None
+    monkeypatch.setattr(route.auth_service, "get_user", lambda user_id: {
+        "id": user_id, "email_verified": True
+    })
+    assert route._account_id() == 42
+
+
+def test_key_revocation_is_scoped_to_the_signed_in_account(client, monkeypatch):
+    import backend.routes.developer_api as route
+    monkeypatch.setattr(route, "_account_id", lambda: 42)
+    monkeypatch.setattr(route, "revoke_api_key", lambda user_id, key_id: user_id == 42 and key_id == 7)
+    with client.session_transaction() as state:
+        state["csrf_token"] = "csrf-test"
+    response = client.delete("/api/developer/keys/7", headers={"X-CSRF-Token": "csrf-test"})
+    assert response.status_code == 200
