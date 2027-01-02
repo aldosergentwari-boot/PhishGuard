@@ -1,59 +1,89 @@
-# Phase 1 — Dataset audit: preliminary findings
+# Phase 1 — Dataset audit and model evaluation
 
-**Source:** `ml/dataset/urls.csv` on `feat/monetization-foundation`  
 **Audit date:** 2027-01-02  
-**Status:** Preliminary static inspection. A reproducible CI workflow now runs the read-only audit, trains a separate candidate, and compares it with the production baseline on identical held-out test rows. Final numeric results are published as workflow artifacts; no model is promoted automatically.
+**Status:** Reproducible audit and candidate benchmark completed. The candidate remains separate from production.
 
-## Dataset composition
+## Dataset quality
 
 | Measure | Result |
 |---|---:|
 | Total URLs | 235,370 |
-| Legitimate (label 0) | 134,850 (57.29%) |
-| Phishing (label 1) | 100,520 (42.71%) |
-| Existing train split | 188,296 |
-| Existing test split | 47,074 |
-| Exact duplicate URL rows | 0 |
-| Canonical duplicate groups (after scheme/www normalization) | 1,795 |
-| Redundant rows in canonical duplicates | 1,806 |
-| Canonical groups with conflicting labels | 42 |
+| Valid URL + binary label | 235,370 |
+| Legitimate | 134,850 (57.29%) |
+| Phishing | 100,520 (42.71%) |
+| Exact duplicate rows | 0 |
+| Normalized duplicate rows (including repeats) | 316 |
+| Exact URL groups with conflicting labels | 0 |
+| Normalized URL groups with conflicting labels | 0 |
+| Train / test | 188,296 / 47,074 |
+| Registered-domain overlap between train and test | 0 |
 
-The canonical duplicate check is intentionally stricter than exact string equality. For example, the same hostname/path represented with and without `www.` or with different explicit schemes can be a duplicate after normalization. The 42 conflicting-label groups need manual/source-level review; do not automatically choose a label.
+The reproducible output is committed as `ml/reports/dataset_audit.json`. The audit found no missing URLs, empty URLs, invalid labels, or unparseable hostnames.
 
-## Important distribution warning
-
-In this dataset snapshot:
+## Critical dataset shortcut
 
 | URL property | Legitimate | Phishing |
 |---|---:|---:|
-| Non-root path present | 0 | 28,507 |
-| Query string present | 0 | 6,134 |
+| Non-root path | 0 | 27,284 |
+| Query string | 0 | 6,071 |
 | HTTPS | 134,850 | 48,885 |
 | HTTP | 0 | 51,635 |
 
-This is a major dataset shortcut risk. A model trained on complete URL strings could learn that any non-root path or query means phishing, which would create false positives on normal login pages, search pages, product pages, and other legitimate URLs. Therefore the full-URL model added in this branch is a **candidate experiment only**, not a production replacement.
+This is a severe class/feature imbalance. In this dataset, a legitimate URL never has a path or query string, and no legitimate URL uses HTTP. A full-URL model can exploit these collection artefacts instead of learning robust phishing characteristics. A random or domain-separated test split from the same source does not remove this bias.
 
-## Required remediation before model promotion
+## Candidate benchmark — same held-out test rows
 
-1. Resolve or quarantine the 42 canonical URL groups with conflicting labels using source timestamps and trusted labeling evidence.
-2. Add independently sourced legitimate URLs containing realistic paths and query strings, including authentication, search, commerce, documentation, and redirect use cases.
-3. Preserve domain/time separation when creating train, validation, and test partitions.
-4. Compare hostname-only baseline and full-URL candidate on identical held-out examples.
-5. Review false positives and false negatives by URL structure, hosting provider, domain age, and brand impersonation patterns.
-6. Require the candidate to improve recall/F2 without exceeding the false-positive ceiling on the same test rows; do not rely on validation-only results.
-7. Confirm all regression tests pass and review the candidate artifact before any production rollout.
-8. Obtain a temporal or independent external benchmark before deployment.
+The full canonical URL candidate was trained on all 188,296 training records. Its operating threshold was selected on a separate domain-grouped validation set (27,197 records), maximizing F2 while keeping validation false-positive rate at or below 1%.
 
-## Reproducible commands
+| Metric | Production hostname-only model | Full-URL candidate |
+|---|---:|---:|
+| Accuracy | 82.23% | 99.34% |
+| Precision | 98.27% | 99.53% |
+| Recall | 59.44% | 98.92% |
+| F1 | 74.07% | 99.23% |
+| F2 | 64.54% | 99.04% |
+| ROC AUC | 90.57% | 99.74% |
+| PR AUC | 91.13% | 99.79% |
+| False-positive rate | 0.779% | 0.345% |
+| False negatives | 8,155 | 217 |
+| False positives | 210 | 93 |
+
+**Interpretation:** The candidate is substantially better on this dataset's held-out split, but these results are not yet evidence of real-world generalization. The dataset's perfect separation of legitimate vs phishing URLs by path/query/scheme is enough to explain much of the apparent gain. Therefore the candidate is explicitly marked `candidate_not_promoted`; the production model and production model files were not changed.
+
+The detailed evaluation, including threshold curve and exact same-test baseline comparison, is available in the GitHub Actions artifact named `phase1-detection-evaluation` for workflow run 53302901777.
+
+## Phase 1 implementation
+
+- Added a reproducible, read-only dataset audit.
+- Added a side-effect-free registered-domain utility so importing audit/training helpers does not execute the data-splitting script or rewrite split files.
+- Added a full-URL candidate trainer with domain-grouped threshold selection, final refit on all training rows, and same-test comparison against the current production model.
+- Added automated tests for audit behavior, registered-domain grouping, DNS-unavailable review behavior, risk-band consistency, and known Google service domains.
+- Added an opt-in GitHub Actions experiment job that publishes the audit, evaluation report, and candidate model as an artifact.
+- Kept production model artifacts unchanged.
+
+## Validation
+
+- Python regression suite: **341 passed**.
+- Dashboard JavaScript syntax checks: **passed**.
+- Dataset audit workflow: **passed**.
+- Candidate training and same-test benchmark: **completed successfully**.
+- Train/test registered-domain overlap: **0**.
+
+## Required before production promotion
+
+1. Add a substantial, independently sourced benign URL corpus containing real paths and query strings (login, search, checkout, documentation, account pages, redirects, etc.).
+2. Add phishing examples served over HTTPS and examples with root-only URLs, so scheme/path/query are not class shortcuts.
+3. Preserve domain and time separation when creating a new benchmark.
+4. Re-run the same baseline/candidate comparison on that refreshed dataset and review false positives and false negatives by structure and hosting platform.
+5. Run temporal and independent external validation, then assess probability calibration.
+6. Only promote a candidate if it improves recall without unacceptable false positives on those independent evaluations.
+
+## Commands
 
 ```bash
 python -m ml.dataset.audit_dataset
 python -m ml.training.train_full_url_candidate
-python -m pytest -q tests/test_dataset_audit.py
+python -m pytest -q
 ```
 
-The audit command writes `ml/reports/dataset_audit.json`. Candidate training writes `ml/models/url_full_candidate.joblib` and `ml/reports/url_full_candidate_evaluation.json`; it does not overwrite the current production model.
-
-## Scope limitations
-
-This static inspection does not establish whether any of the 42 conflicting labels are objectively wrong, nor does it establish current live maliciousness of a URL. URL threat status changes over time. It also does not substitute for executing the complete dataset audit, training candidate, full regression suite, and independent validation.
+The candidate writes `ml/models/url_full_candidate.joblib` and `ml/reports/url_full_candidate_evaluation.json`; neither replaces the production model.
