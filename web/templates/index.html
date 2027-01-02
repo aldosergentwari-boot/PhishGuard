@@ -330,6 +330,31 @@
                     </aside>
                 </div>
 
+                <div class="advanced-tools-grid" aria-label="Advanced phishing analysis tools">
+                    <article class="panel advanced-tool-card">
+                        <div class="eyebrow">PHASE 3 · MESSAGE SECURITY</div>
+                        <h2>Email Phishing Analysis</h2>
+                        <p>Paste raw email headers and message text. PhishGuard checks sender alignment, available authentication results, urgency language and links without opening them.</p>
+                        <form id="emailAnalysisForm">
+                            <label for="emailMessageInput">RAW EMAIL CONTENT</label>
+                            <textarea id="emailMessageInput" rows="7" maxlength="1000000" placeholder="From: ...&#10;Reply-To: ...&#10;Authentication-Results: ...&#10;Subject: ...&#10;&#10;Paste the message here." required></textarea>
+                            <button type="submit" class="secondary-button" id="emailAnalysisButton">Analyze email</button>
+                        </form>
+                        <div id="emailAnalysisResult" class="advanced-analysis-result" role="status" aria-live="polite" hidden></div>
+                    </article>
+                    <article class="panel advanced-tool-card">
+                        <div class="eyebrow">PHASE 3 · QR SECURITY</div>
+                        <h2>QR Code Analysis</h2>
+                        <p>Upload a QR image to decode and assess its destination. PhishGuard does not open the decoded website.</p>
+                        <form id="qrAnalysisForm">
+                            <label for="qrImageInput">QR CODE IMAGE · PNG / JPEG / WEBP · MAX 2 MB</label>
+                            <input type="file" id="qrImageInput" accept="image/png,image/jpeg,image/webp" required>
+                            <button type="submit" class="secondary-button" id="qrAnalysisButton">Analyze QR code</button>
+                        </form>
+                        <div id="qrAnalysisResult" class="advanced-analysis-result" role="status" aria-live="polite" hidden></div>
+                    </article>
+                </div>
+
                 <div class="result-panel panel" id="resultPanel" hidden>
                     <div class="result-heading">
                         <div>

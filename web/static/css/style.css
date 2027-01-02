@@ -1112,3 +1112,61 @@ html,body{max-width:100%;overflow-x:clip}
 .official-site-link:hover{background:#18576a}
 .official-site-link:focus-visible{outline:2px solid #6ee7f2;outline-offset:3px}
 @media(max-width:640px){.official-site-suggestion{align-items:stretch;flex-direction:column}.official-site-link{width:100%}}
+
+
+/* Advanced email and QR security tools */
+.advanced-tools-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    margin: 22px 0;
+}
+.advanced-tool-card {
+    min-width: 0;
+    padding: 22px;
+}
+.advanced-tool-card h2 {
+    margin: 8px 0;
+}
+.advanced-tool-card p {
+    color: var(--muted, #9aa8bd);
+    line-height: 1.6;
+    margin: 8px 0 16px;
+}
+.advanced-tool-card form {
+    display: grid;
+    gap: 12px;
+}
+.advanced-tool-card textarea,
+.advanced-tool-card input[type="file"] {
+    width: 100%;
+    max-width: 100%;
+}
+.advanced-tool-card textarea {
+    min-height: 150px;
+    resize: vertical;
+}
+.advanced-analysis-result {
+    margin-top: 16px;
+    padding: 14px;
+    border: 1px solid rgba(111, 145, 190, .28);
+    border-radius: 12px;
+    background: rgba(9, 17, 31, .72);
+    overflow-wrap: anywhere;
+    line-height: 1.6;
+}
+.advanced-analysis-result ul {
+    margin: 10px 0 8px;
+    padding-left: 20px;
+}
+.advanced-analysis-result li {
+    margin: 5px 0;
+}
+.advanced-analysis-result small {
+    color: var(--muted, #9aa8bd);
+}
+@media (max-width: 760px) {
+    .advanced-tools-grid {
+        grid-template-columns: 1fr;
+    }
+}
