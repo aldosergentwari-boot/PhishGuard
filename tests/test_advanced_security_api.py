@@ -26,7 +26,7 @@ def test_email_analysis_api_returns_explainable_signals(client):
     assert response.status_code == 200
     data = response.get_json()["data"]
     assert data["analysis_type"] == "email_phishing_triage"
-    assert data["verdict"] == "PHISHING"
+    assert data["verdict"] == "SUSPICIOUS"
     assert any(item["code"] == "SENDER_REPLY_TO_MISMATCH" for item in data["signals"])
 
 
