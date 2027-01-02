@@ -29,6 +29,7 @@ from sklearn.preprocessing import StandardScaler
 
 from ml.features.extract_features import normalize_url
 from ml.features.url_model_features import NumericURLFeatures
+from ml.training.prepare_data import get_domain_group
 
 BASE = Path(__file__).resolve().parents[2]
 SPLITS = BASE / "ml" / "dataset" / "splits"
@@ -103,7 +104,7 @@ def main():
     y_test = test["label"].to_numpy(dtype=int)
 
     # Keep domains disjoint between fit and threshold-selection validation.
-    groups = train["url"].astype(str).to_numpy()
+    groups = train["url"].map(get_domain_group).to_numpy(dtype=object)
     splitter = GroupShuffleSplit(n_splits=1, test_size=0.15, random_state=RANDOM_STATE)
     fit_idx, val_idx = next(splitter.split(x_train, y_train, groups=groups))
     model = build_candidate()
