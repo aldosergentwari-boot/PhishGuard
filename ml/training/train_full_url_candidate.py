@@ -118,10 +118,14 @@ def main():
     model = build_candidate()
     started = time.time()
     model.fit(x_train[fit_idx].tolist(), y_train[fit_idx])
-    elapsed = time.time() - started
 
     val_prob = model.predict_proba(x_train[val_idx].tolist())[:, 1]
     best, threshold_curve = _choose_threshold(y_train[val_idx], val_prob)
+
+    # Refit on all training domains after selecting the operating threshold.
+    # The untouched test partition remains the only final evaluation set.
+    model.fit(x_train.tolist(), y_train)
+    elapsed = time.time() - started
     test_prob = model.predict_proba(x_test.tolist())[:, 1]
     test_metrics = _metrics(y_test, test_prob, best["threshold"])
 
@@ -151,7 +155,8 @@ def main():
         "model_version": "candidate-1.0",
         "sklearn_version": sklearn.__version__,
         "training_seconds": round(elapsed, 2),
-        "fit_records": int(len(fit_idx)),
+        "threshold_selection_fit_records": int(len(fit_idx)),
+        "final_fit_records": int(len(train)),
         "validation_records": int(len(val_idx)),
         "test_records": int(len(test)),
         "threshold_selection": {
