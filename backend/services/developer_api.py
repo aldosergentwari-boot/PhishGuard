@@ -48,6 +48,11 @@ def create_api_key(user_id, name, expires_in_days=90):
     now = datetime.now(timezone.utc)
     expires = (now + timedelta(days=expires_in_days)).isoformat()
     with auth_service.connection() as db:
+        active = db.execute("""SELECT COUNT(*) FROM developer_api_keys
+            WHERE user_id=? AND revoked_at IS NULL AND expires_at>?""",
+            (user_id, now.isoformat())).fetchone()[0]
+        if active >= 10:
+            raise ValueError("A maximum of 10 active API keys is allowed per account.")
         cursor = db.execute("""INSERT INTO developer_api_keys
             (user_id,name,key_prefix,key_hash,scopes,created_at,expires_at)
             VALUES (?,?,?,?,?,?,?)""",
@@ -79,8 +84,9 @@ def authenticate_api_key(raw_key):
         return None
     digest = hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
     with auth_service.connection() as db:
-        row = db.execute("""SELECT id,user_id,scopes,expires_at,revoked_at
-            FROM developer_api_keys WHERE key_hash=?""", (digest,)).fetchone()
+        row = db.execute("""SELECT k.id,k.user_id,k.scopes,k.expires_at,k.revoked_at
+            FROM developer_api_keys k JOIN users u ON u.id=k.user_id
+            WHERE k.key_hash=? AND u.is_active=1 AND u.email_verified=1""", (digest,)).fetchone()
         if not row or row["revoked_at"]:
             return None
         try:
