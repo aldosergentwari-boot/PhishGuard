@@ -2770,3 +2770,94 @@ document.addEventListener('DOMContentLoaded', () => {
 
     loadOverview();
 });
+
+
+/* =========================================
+   ADVANCED EMAIL AND QR ANALYSIS
+========================================= */
+document.addEventListener('DOMContentLoaded', () => {
+    const emailForm = $('emailAnalysisForm');
+    const qrForm = $('qrAnalysisForm');
+
+    if (emailForm) {
+        emailForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const input = $('emailMessageInput');
+            const button = $('emailAnalysisButton');
+            const output = $('emailAnalysisResult');
+            const message = input?.value || '';
+            if (!message.trim()) return;
+            button.disabled = true;
+            button.textContent = 'Analyzing…';
+            output.hidden = false;
+            output.textContent = 'Reviewing email headers, language and embedded links…';
+            try {
+                const response = await apiRequest('/api/security/email/analyze', {
+                    method: 'POST',
+                    body: JSON.stringify({ message })
+                });
+                const result = response.data || {};
+                const signalLines = (result.signals || []).map(item =>
+                    '<li><strong>' + escapeHtml(item.severity) + '</strong> — ' +
+                    escapeHtml(item.description) + '</li>'
+                ).join('');
+                output.innerHTML = '<strong>' + escapeHtml(result.verdict || 'REVIEW') +
+                    ' · Risk ' + Number(result.risk_score || 0) + '/100</strong>' +
+                    '<ul>' + (signalLines || '<li>No strong phishing indicators were found by these checks.</li>') +
+                    '</ul><small>' + Number(result.links_checked || 0) +
+                    ' link(s) inspected as text only. No links were opened.</small>';
+            } catch (error) {
+                output.textContent = error.message || 'Email analysis failed.';
+            } finally {
+                button.disabled = false;
+                button.textContent = 'Analyze email';
+            }
+        });
+    }
+
+    if (qrForm) {
+        qrForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const input = $('qrImageInput');
+            const button = $('qrAnalysisButton');
+            const output = $('qrAnalysisResult');
+            const file = input?.files?.[0];
+            if (!file) return;
+            if (file.size > 2 * 1024 * 1024) {
+                output.hidden = false;
+                output.textContent = 'The image exceeds the 2 MB limit.';
+                return;
+            }
+            button.disabled = true;
+            button.textContent = 'Analyzing…';
+            output.hidden = false;
+            output.textContent = 'Decoding the QR code and checking its destination…';
+            try {
+                const body = new FormData();
+                body.append('image', file);
+                const response = await fetch('/api/security/qr/analyze', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    body
+                });
+                const payload = await response.json();
+                if (!response.ok || payload?.success === false) {
+                    throw new Error(payload?.error || 'QR analysis failed.');
+                }
+                const result = payload.data || {};
+                const verdict = result.verdict || 'REVIEW';
+                const risk = Number(result.risk_score ?? result.url_analysis?.final_risk_score ?? 0);
+                output.innerHTML = '<strong>' + escapeHtml(verdict) +
+                    (result.url_valid ? ' · Risk ' + risk + '/100' : '') +
+                    '</strong><p>' + escapeHtml(result.message || result.validation_message || '') +
+                    '</p><small>Decoded content: ' + escapeHtml(result.decoded_content || 'Not available') +
+                    '<br>Destination opened: No</small>';
+            } catch (error) {
+                output.textContent = error.message || 'QR analysis failed.';
+            } finally {
+                button.disabled = false;
+                button.textContent = 'Analyze QR code';
+            }
+        });
+    }
+});
