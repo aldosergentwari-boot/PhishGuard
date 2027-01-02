@@ -33,7 +33,7 @@ class FakeModel:
 class NoThreat:
     configured = False
 
-    def analyze(self, url):
+    def analyze(self, url, include_keyless=False):
         return {
             "configured": False,
             "status": "not_configured",
@@ -153,7 +153,7 @@ def test_bradesco_lookalike_access_domain_is_phishing(local_service):
 
 def test_dns_unavailable_with_meaningful_ml_risk_requires_review(local_service):
     class DNSUnavailableThreat(NoThreat):
-        def analyze(self, url):
+        def analyze(self, url, include_keyless=False):
             return {
                 "configured": False,
                 "status": "partial",
@@ -172,7 +172,7 @@ def test_dns_unavailable_with_meaningful_ml_risk_requires_review(local_service):
     service.model_service = FakeModel("LEGITIMATE", 18.73)
     service.local_service = local_service
     service.threat_service = DNSUnavailableThreat()
-    result = service.analyze("https://unverified-example.test")
+    result = service.analyze("https://unverified-example.test", online=True)
 
     assert result["final_prediction"] == "SUSPICIOUS"
     assert result["final_risk_score"] >= 35
@@ -183,7 +183,7 @@ def test_dns_unavailable_with_meaningful_ml_risk_requires_review(local_service):
 
 def test_dns_unavailable_alone_does_not_override_a_very_low_risk(local_service):
     class DNSUnavailableThreat(NoThreat):
-        def analyze(self, url):
+        def analyze(self, url, include_keyless=False):
             return {
                 "configured": False,
                 "status": "partial",
@@ -202,7 +202,7 @@ def test_dns_unavailable_alone_does_not_override_a_very_low_risk(local_service):
     service.model_service = FakeModel("LEGITIMATE", 4.0)
     service.local_service = local_service
     service.threat_service = DNSUnavailableThreat()
-    result = service.analyze("https://unverified-example.test")
+    result = service.analyze("https://unverified-example.test", online=True)
 
     assert result["final_prediction"] == "LEGITIMATE"
     assert any("DNS lookup unavailable" in source for source in result["decision_sources"])
