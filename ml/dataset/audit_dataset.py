@@ -16,7 +16,7 @@ from urllib.parse import urlsplit
 import pandas as pd
 
 from ml.features.extract_features import normalize_url
-from ml.training.prepare_data import get_domain_group
+from ml.training.domain_utils import get_domain_group
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 DATASET_PATH = BASE_DIR / "ml" / "dataset" / "urls.csv"
