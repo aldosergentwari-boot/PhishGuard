@@ -27,7 +27,7 @@ from sklearn.model_selection import GroupShuffleSplit
 from sklearn.pipeline import FeatureUnion, Pipeline
 from sklearn.preprocessing import StandardScaler
 
-from ml.features.extract_features import normalize_url
+from ml.features.extract_features import model_input, normalize_url
 from ml.features.url_model_features import NumericURLFeatures
 from ml.training.domain_utils import get_domain_group
 
@@ -103,6 +103,14 @@ def main():
     y_train = train["label"].to_numpy(dtype=int)
     y_test = test["label"].to_numpy(dtype=int)
 
+    train_domains = set(train["url"].map(get_domain_group))
+    test_domains = set(test["url"].map(get_domain_group))
+    overlap = train_domains & test_domains
+    if overlap:
+        raise RuntimeError(
+            f"Registered-domain leakage detected between train and test: {len(overlap)} groups."
+        )
+
     # Keep domains disjoint between fit and threshold-selection validation.
     groups = train["url"].map(get_domain_group).to_numpy(dtype=object)
     splitter = GroupShuffleSplit(n_splits=1, test_size=0.15, random_state=RANDOM_STATE)
@@ -116,6 +124,23 @@ def main():
     best, threshold_curve = _choose_threshold(y_train[val_idx], val_prob)
     test_prob = model.predict_proba(x_test.tolist())[:, 1]
     test_metrics = _metrics(y_test, test_prob, best["threshold"])
+
+    # Evaluate the current production model on the exact same held-out rows.
+    # This is the fair comparison gate; do not compare metrics from different
+    # splits or rely on the historical metadata alone.
+    production_model_path = MODELS / "url_char_model.joblib"
+    production_metadata_path = MODELS / "url_char_model_metadata.json"
+    if not production_model_path.exists() or not production_metadata_path.exists():
+        raise FileNotFoundError("Current production model and metadata are required for baseline comparison.")
+    production_model = joblib.load(production_model_path)
+    production_metadata = json.loads(production_metadata_path.read_text(encoding="utf-8"))
+    baseline_threshold = float(production_metadata["threshold"])
+    baseline_inputs = test["url"].map(model_input).tolist()
+    baseline_probabilities_all = production_model.predict_proba(baseline_inputs)
+    baseline_classes = list(production_model.named_steps["classifier"].classes_)
+    baseline_phishing_index = baseline_classes.index(1)
+    baseline_probabilities = baseline_probabilities_all[:, baseline_phishing_index]
+    baseline_metrics = _metrics(y_test, baseline_probabilities, baseline_threshold)
 
     MODELS.mkdir(parents=True, exist_ok=True)
     REPORTS.mkdir(parents=True, exist_ok=True)
@@ -134,6 +159,13 @@ def main():
             "validation_metrics": best,
         },
         "test_metrics": test_metrics,
+        "production_baseline_same_test_rows": baseline_metrics,
+        "candidate_minus_baseline": {
+            key: round(test_metrics[key] - baseline_metrics[key], 6)
+            for key in ("accuracy", "precision", "recall", "f1", "f2", "roc_auc", "pr_auc", "false_positive_rate")
+        },
+        "test_domain_groups": int(len(test_domains)),
+        "train_test_domain_overlap": int(len(overlap)),
         "threshold_curve": threshold_curve,
         "promotion_requirements": [
             "Compare against current hostname-only production baseline on exactly the same held-out test rows.",
