@@ -69,6 +69,7 @@ def protect_auth_mutations():
         ("POST", "/api/admin/logout"),
         ("POST", "/api/admin/profile"),
         ("POST", "/api/admin/scan-credits"),
+        ("POST", "/api/developer/keys"),
         ("POST", "/api/billing/checkout"),
         ("POST", "/api/billing/requests"),
         ("POST", "/api/billing/requests/<request_id>/send-email"),
