@@ -32,3 +32,11 @@ def test_audit_rejects_missing_required_columns():
         assert "url" in str(error)
     else:
         raise AssertionError("Expected missing URL column to be rejected")
+
+
+def test_registered_domain_helper_groups_subdomains_without_training_side_effects():
+    from ml.training.domain_utils import get_domain_group
+
+    assert get_domain_group("https://login.example.co.uk/path") == "example.co.uk"
+    assert get_domain_group("https://cdn.example.co.uk/") == "example.co.uk"
+    assert get_domain_group("https://192.0.2.10/login") == "192.0.2.10"
