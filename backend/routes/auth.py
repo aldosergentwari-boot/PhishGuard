@@ -69,6 +69,7 @@ def protect_auth_mutations():
         ("POST", "/api/admin/logout"),
         ("POST", "/api/admin/profile"),
         ("POST", "/api/admin/scan-credits"),
+        ("POST", "/api/developer/keys"),
         ("POST", "/api/billing/checkout"),
         ("POST", "/api/billing/requests"),
         ("POST", "/api/billing/requests/<request_id>/send-email"),
@@ -78,6 +79,8 @@ def protect_auth_mutations():
         request.method == "DELETE" and request.path.startswith("/api/history/")
     ) or (
         request.method == "POST" and request.path.startswith("/api/billing/requests/") and request.path.endswith("/send-email")
+    ) or (
+        request.method == "DELETE" and request.path.startswith("/api/developer/keys/")
     ) or (
         request.method == "POST" and request.path.startswith("/api/account/notifications/")
         and (request.path.endswith("/read") or request.path == "/api/account/notifications/read-all")
